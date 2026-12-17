@@ -61,7 +61,7 @@ if li or h.get('invitacion'):
     elif fr=='cierre' and 'cierre' in hoy: inv='el cierre de hoy ya la llevó'
     elif fr!='cierre' and [f for f in hoy if f!='cierre']: inv='hoy ya salió la invitación fuera del cierre'
     elif k in [cual(p.get('texto')) for p in pubs[:5]]: inv='repite la invitación de una de las 5 publicaciones anteriores'
-ETQ=re.compile(r'^(Diagnóstico|Lo que veo|En limpio|Estado|Señal)\b',re.M)
+ETQ=re.compile(r'^(Diagnóstico|Lo que veo|Balance|Estado|Señal)\b',re.M)
 e1=ETQ.search(t); e1=e1.group(1) if e1 else None
 ul=m.get('ultima') or {}
 var='' if A else ('misma banda que la publicación anterior ('+banda+')' if ul.get('banda')==banda else 'misma etiqueta que la publicación anterior ('+str(e1)+')' if e1 and e1==ul.get('etiqueta') else 'la previa debe ser corta: hoy no salió ninguna' if fr=='previa' and banda!='corta' and 'corta' not in m.get('bandas_hoy',[]) else '')

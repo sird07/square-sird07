@@ -17,7 +17,8 @@ Sin euforia ni miedo: cifras primero, adjetivos después.
 2. Una frase muy corta (6 palabras o menos) en el cuerpo: "El problema es el tamaño."
 3. Cálculos propios dichos como persona: "según mis cuentas".
 4. Etiqueta de la lectura, en rotación y distinta a la de la publicación anterior:
-   "Diagnóstico:", "Lo que veo:", "En limpio:", "Estado:", "Señal:" (o ninguna).
+   "Diagnóstico:", "Lo que veo:", "Balance:", "Estado:", "Señal:" (o ninguna).
+   Square traduce el post: evita modismos que no pasen bien al inglés.
 5. Agenda con plazo: "Próximas 24 h:" o "Esta semana:", con hora UTC.
 6. Marcadores, nunca emojis: ▲ sube, ◆ rango o evento, ▼ baja. En los escenarios del mapa:
    ▲ (arriba del techo), ◆ (en medio), ▼ (abajo del piso), sin huecos entre ellos.
