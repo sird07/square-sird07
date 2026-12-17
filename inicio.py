@@ -1,14 +1,15 @@
-# inicio.py - portero y memoria de la tarea "Square Sird07" (v2, 17-dic-2026)
+# inicio.py - portero y memoria de la tarea "Square Sird07" (v3, 17-dic-2026)
 # Uso: python3 inicio.py   -> escribe memoria.json e imprime el VEREDICTO.
 # v2: suma likes, comentarios, citas y compartidos; interaccion por 1.000 vistas;
 #     votos de las encuestas; invitaciones del dia; banda y etiqueta de cada post;
 #     alerta si Square marca un post como dudoso.
+# v3: reconoce las etiquetas de la voz Sird07 (Diagnóstico, Lo que veo, En limpio, Estado, Señal).
 import json, re, subprocess, datetime as dt
 from zoneinfo import ZoneInfo
 B=ZoneInfo('America/Bogota'); now=dt.datetime.now(B); h=now.hour; U='https://www.binance.com/bapi/composite/'
 SR={12:'noticia',14:'pulso',16:'futuros',18:'cierre',20:'previa'}; G={k+1:v for k,v in SR.items()}
 INV=re.compile(r'sígueme|síganme|sigue la cuenta',re.I)
-ETQ=re.compile(r'^(Mi lectura|Para mí|Lo que veo|Mi conclusión|En corto)\b',re.M)
+ETQ=re.compile(r'^(Diagnóstico|Lo que veo|En limpio|Estado|Señal|Mi lectura|Para mí|Mi conclusión|En corto)\b',re.M)
 def get(url,post=None):
     c=['curl','-s','-m','25','-H','clienttype: web','-H','lang: en','-H','content-type: application/json']
     if post: c+=['-X','POST','-d',post]
