@@ -14,5 +14,23 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 | `VOZ.md` | Guía de redacción de la voz Sird07. |
 | `fuentes/` | Bricolage Grotesque (instancias fijas, renombradas "Bricolage Sird07") e IBM Plex Mono, ambas con licencia SIL Open Font License 1.1 (textos en `fuentes/OFL-*.txt`). |
 
+## Cómo la usa la tarea
+Cada corrida de la tarea es una sesión nueva que empieza por esta línea de sus instrucciones
+(paso INICIO), con el commit fijado:
+
+    git clone -q https://github.com/sird07/square-sird07 scripts && git -C scripts checkout -q <commit> && cp scripts/*.py . && python3 inicio.py
+
+Los `.py` quedan en la carpeta de trabajo; `fuentes/` y `VOZ.md` se leen desde `scripts/`
+(`marca.py` busca las fuentes ahí solo).
+
+## Para cambiar algo (también desde un chat nuevo)
+1. Edita y prueba aquí: `control.py` con posts de ejemplo, `marca.py` con `M.guardar()`
+   (debe decir OK), `marcador.py` con `MARCADOR_AHORA=<fecha ISO en UTC>` y `inicio.py`
+   comparando su `memoria.json` con la versión anterior.
+2. Haz commit y push.
+3. Cambia el commit en la línea del INICIO de las instrucciones de la tarea
+   "Square Sird07 · radar y posts ES/EN" y comprueba que el texto guardado en la tarea sea
+   idéntico al que probaste. Mientras no cambie ese commit, la tarea sigue con la versión anterior.
+
 No contienen claves ni datos privados: solo leen endpoints públicos de Binance. La clave
 de publicación vive como secreto del entorno de la tarea, nunca en este repositorio.
