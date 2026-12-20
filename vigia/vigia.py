@@ -73,8 +73,10 @@ def main():
     if SECO:
         print('modo seco: no toco issues. Faltan:', faltan or 'ninguna')
         return
-    abiertos = {i['title']: i['number'] for i in json.loads(gh('issue', 'list', '--repo', REPO, '--state', 'open', '--search', 'Franja perdida in:title', '--json', 'number,title', '--limit', '50') or '[]')}
-    cerrados = {i['title'] for i in json.loads(gh('issue', 'list', '--repo', REPO, '--state', 'closed', '--search', 'Franja perdida in:title', '--json', 'number,title', '--limit', '100') or '[]')}
+    todos = [i for i in json.loads(gh('api', f'repos/{REPO}/issues?state=all&per_page=100') or '[]') if 'pull_request' not in i]
+    abiertos = {i['title']: i['number'] for i in todos if i['state'] == 'open'}
+    cerrados = {i['title'] for i in todos if i['state'] == 'closed'}
+    print('issues leidos:', len(todos), '| abiertos:', len(abiertos))
     for titulo, (salio, cita) in estado.items():
         if not salio and titulo not in abiertos and titulo not in cerrados:
             cuerpo = (f'@{DUENO} la franja de las {cita.strftime("%H:%M")} (hora Colombia) del {cita.date().isoformat()} no tiene publicacion en el perfil de Sird07 '
