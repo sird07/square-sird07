@@ -36,7 +36,7 @@ R.append(caso('le toca y no la lleva',m=mB,espera='hoy esta franja lleva UNA inv
 R.append(caso('no le toca y la lleva',post=ej+'\n\n'+INVP+TAGS,h=hI,m=mA,espera='hoy esta franja no lleva invitación'))
 R.append(caso('invitación de otra franja',post=ej+'\n\nCada día dejo la agenda de las próximas 24 horas en UTC. Si te sirve, sígueme.'+TAGS,h=hI,m=mB,espera='esa invitación es de la franja previa'))
 R.append(caso('invitación general repetida (está en las 5 anteriores)',post=ej+'\n\nCada día a las 00:00 UTC publico el mapa del día. Si te sirve, sígueme.'+TAGS,h=hI,m=mB,espera='repite la invitación'))
-R.append(caso('invitación general nueva',post=ej+'\n\nLos miércoles publico un artículo sobre la mente del trader. Si te interesa, sígueme.'+TAGS,h=hI,m=mB))
+R.append(caso('invitación general nueva',post=ej+'\n\nCada jueves a las 02:00 UTC publico un artículo sobre la mente del trader. Si te interesa, sígueme.'+TAGS,h=hI,m=mB))
 R.append(caso('sin sesgo en la respuesta',post=ej.replace('sesgo neutral. Dos','Dos')+TAGS,h=dict(H,respuesta='Dos frenos y un empujón no confirman piso.'),m=mA,espera='no dice "sesgo alcista"'))
 R.append(caso('sin al_lector',h={k:v for k,v in H.items() if k!='al_lector'},m=mA,espera='falta al_lector'))
 R.append(caso('al_lector que no está en el post',h=dict(H,al_lector='Si compraste ayer, hoy ganas 3 %.'),m=mA,espera='falta al_lector'))
@@ -98,7 +98,7 @@ if arts:
     ALA='Si esperabas un cierre sobre $45.000 para volver a mirar el mercado, ya lo tienes.'
     FLA='Un número redondo recuperado da alivio, y el alivio no es todavía una tendencia.'
     cuerpoA=cuerpo.replace('\n\n◆ EL CIERRE DEL VIERNES','\n'+ALA+' '+FLA+'\n\n◆ EL CIERRE DEL VIERNES',1)+'\n\n#Bitcoin #BTC '
-    cuerpoA=re.sub(r'^.*sígueme\.$','Los miércoles publico un artículo sobre la mente del trader. Si te interesa, sígueme.',cuerpoA,flags=re.M)
+    cuerpoA=re.sub(r'^.*sígueme\.$','Cada jueves a las 02:00 UTC publico un artículo sobre la mente del trader. Si te interesa, sígueme.',cuerpoA,flags=re.M)
     resp=re.search(r'^(Lo que veo[^\n]*)',cuerpo,re.M).group(1); print('   lectura real del artículo:',resp[:160])
     resp2='sesgo neutral. '+resp.split(': ',1)[1]
     cuerpoA=cuerpoA.replace(resp.split(': ',1)[1],resp2)

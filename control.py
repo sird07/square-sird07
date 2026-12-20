@@ -53,7 +53,7 @@ INV=[(rf'El {D} a las 00:00 UTC reviso si (?:este umbral|esta lectura) aguantó\
      (r'Cada día dejo la agenda de las próximas 24 horas en UTC\. Si te sirve, sígueme\.','previa'),
      (r'Cada día a las 00:00 UTC publico el mapa del día\. Si te sirve, sígueme\.',''),
      (r'El domingo hago el balance de la semana con estos niveles\. Si te interesa, sígueme\.',''),
-     (r'Los miércoles publico un artículo sobre la mente del trader\. Si te interesa, sígueme\.','')]
+     (r'Cada jueves a las 02:00 UTC publico un artículo sobre la mente del trader\. Si te interesa, sígueme\.','')]
 def cual(s):
     return next((i for i,(p,_) in enumerate(INV) if re.search(p,s or '')),None)
 pubs=[p for p in m.get('publicaciones',[]) if p.get('franja')!='encuesta']

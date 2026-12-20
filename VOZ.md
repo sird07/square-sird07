@@ -45,7 +45,7 @@ Sin euforia ni miedo: cifras primero, adjetivos después.
    - Generales, para cualquier franja a la que le toque y siempre que su tema sea otro:
      "Cada día a las 00:00 UTC publico el mapa del día. Si te sirve, sígueme."
      · "El domingo hago el balance de la semana con estos niveles. Si te interesa, sígueme."
-     · "Los miércoles publico un artículo sobre la mente del trader. Si te interesa, sígueme."
+     · "Cada jueves a las 02:00 UTC publico un artículo sobre la mente del trader. Si te interesa, sígueme."
 
 ## Lo que la distingue
 1. Una frase muy corta (6 palabras o menos) en el cuerpo: "El problema es el tamaño."

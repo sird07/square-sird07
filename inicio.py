@@ -51,7 +51,7 @@ for _ in range(8):
     if not d.get('contents') or not off or pubs[-1]['dias_atras']>14: break
 assert pubs, 'perfil vacio'
 hoy=[q for q in pubs if q['dia']==(now-COLA).date().isoformat()]; fh=[q['franja'] for q in hoy]
-D0=(now-COLA).date(); toca=['cierre']+(['noticia','futuros'] if D0.timetuple().tm_yday%2==0 or D0.weekday()==2 else ['pulso','previa'])  # v5: el miercoles, el articulo de las 21 h
+D0=(now-COLA).date(); toca=['cierre']+(['noticia','futuros'] if D0.timetuple().tm_yday%2==0 or D0.weekday()==2 else ['pulso','previa'])  # v5: el miercoles la lleva el articulo de las 21 h (jueves 02:00 UTC)
 rec=[l for l in (next((z.strip() for z in q['texto'].split('\n') if INV.search(z)),None) for q in [q for q in pubs if q['franja']!='encuesta'][:5]) if l]
 ul=min([q['minutos_atras'] for q in pubs if q['franja']!='encuesta'] or [9999])
 old=[q for q in pubs if 1<=q['dias_atras']<=14 and q['vistas'] is not None]
