@@ -51,6 +51,14 @@ def main():
         print('No pude leer el perfil de Binance Square desde aqui:', repr(e))
         sys.exit(2)
     print('ahora', ahora.strftime('%Y-%m-%d %H:%M'), 'COL | publicaciones leidas', len(pubs), '| ultima', max(pubs).strftime('%Y-%m-%d %H:%M') if pubs else '-')
+    if os.environ.get('VIGIA_PRUEBA') == 'true' and not SECO:  # ejecucion manual con "prueba": comprueba que el aviso llega
+        titulo = f'Prueba del vigía {ahora.strftime("%Y-%m-%d %H:%M")}'
+        url = gh('issue', 'create', '--repo', REPO, '--title', titulo, '--body',
+                 f'@{DUENO} esto es una prueba del aviso. Si te llegó este correo de GitHub, el vigía puede avisarte cuando falte una franja. Se cierra sola.').strip()
+        print('issue de prueba:', url or 'NO SE PUDO CREAR')
+        if url:
+            gh('issue', 'close', url.rstrip('/').split('/')[-1], '--repo', REPO)
+        sys.exit(0 if url else 3)
     estado = {}
     for dias in (1, 0):  # ayer y hoy
         dia = (ahora - dt.timedelta(days=dias)).date()

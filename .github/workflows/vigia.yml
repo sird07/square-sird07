@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '25,55 19-23,0-6 * * *'   # en UTC; cubre de 80 minutos después de la primera franja a la última
   workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Abrir y cerrar un issue de prueba para comprobar que el aviso llega'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,4 +29,5 @@ jobs:
       - name: Revisar franjas
         env:
           GH_TOKEN: ${{ github.token }}
+          VIGIA_PRUEBA: ${{ inputs.prueba }}
         run: python3 vigia/vigia.py
