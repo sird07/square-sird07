@@ -7,6 +7,7 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 | Archivo | Qué hace |
 |---|---|
 | `inicio.py` | Lee el perfil público de Sird07, arma `memoria.json` (14 días de publicaciones, vistas, likes, comentarios, interacción por cada 1.000 vistas, encuestas, invitaciones, banda de largo y etiqueta) y da el VEREDICTO de la corrida. |
+| `datos.py` | PASOS 1 y 2 en un solo comando (5 segundos): baja las velas de BTCUSDT, el precio, los futuros y el Fear & Greed; comprueba la frescura y la segunda fuente de precio (compuertas 1 y 2); calcula los indicadores con una segunda pasada independiente, el ciclo, los niveles clave y los DESDE CUÁNDO; y marca la elegibilidad de los temas que salen solo de datos (T2, T4, T5, T9, T10 d y T11). Deja `datos.json` y `velas.json`. Uso: `python3 datos.py [ETH|SOL|XRP]`; `python3 datos.py --ticker` solo lee el precio, para el momento de publicar. |
 | `radar.py` | Lee Binance News y deja en `radar.json` las notas de BTC de las últimas N horas. Uso: `python3 radar.py 24`. |
 | `marcador.py` | En el cierre de las 19 h (hora Colombia), compara el umbral del cierre anterior con la vela diaria de Binance y deja en `marcador.json` la línea del marcador, el resumen de la semana y el resultado de la encuesta. |
 | `control.py` | Control del texto antes de publicar: políticas de Square, voz Sird07 (v2: tope de cifras, frase al lector, sesgo, lente y gancho), hashtags, monedas, invitación a seguir por turno, variedad de largo y etiqueta, y marcador. Uso: `python3 control.py post` o `python3 control.py articulo`. |
@@ -52,7 +53,8 @@ Los `.py` quedan en la carpeta de trabajo; `fuentes/` y `VOZ.md` se leen desde `
 (`marca.py` busca las fuentes ahí solo).
 
 ## Para cambiar algo (también desde un chat nuevo)
-1. Edita y prueba aquí: `control.py` con posts de ejemplo, `marca.py` con `M.guardar()`
+1. Edita y prueba aquí: `datos.py` contra las referencias de ciclo del prompt (2018: -83 % en 364 días; 2022: -77 % en 378; actual: máximo de cierre 124.658,54 el 6-oct-2025)
+   y contra un cálculo aparte de sus indicadores, `control.py` con posts de ejemplo, `marca.py` con `M.guardar()`
    (debe decir OK), `marcador.py` con `MARCADOR_AHORA=<fecha ISO en UTC>`, `inicio.py`
    con `SQUARE_AHORA=<fecha ISO en hora Colombia>` y comparando su `memoria.json` con la versión
    anterior, y el vigía con `VIGIA_AHORA=<fecha ISO en hora Colombia> python3 vigia/vigia.py --seco`.
