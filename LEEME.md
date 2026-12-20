@@ -30,6 +30,12 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
   El 20-dic-2026 la red bloqueaba `api.exchange.coinbase.com` y `api.coingecko.com`: sin ese tercer respaldo la compuerta 2 no se cumple
   y la tarea pide aprobación en vez de publicar.
 
+## Estado de la tarea (20-dic-2026, 13:03 COL)
+- Commit que usa la tarea: `9f5e24f1548f35ffaf9959088b911d39cce74f74` (inicio v5, control v4, datos v1, formatos v1, vecinos v1, VOZ v2).
+- Prompt: 63.132 bytes (límite 65.536). El anterior a este, de 62.204 bytes, usaba el commit `6689d43`.
+- Modelo: Opus 5.5. Horario: 10 corridas al día (12:45, 13:45, 14:45, 15:45, 18:45, 19:45, 20:45, 21:45, 22:45 y 23:45, hora Colombia).
+- Primera corrida real tras los cambios de horario y modelo: franja de las 13 h del 20-dic, publicada a las 12:56:52 COL, 11 minutos después de arrancar.
+
 ## Caída del 18 al 20-dic-2026
 La tarea dejó de publicar porque se agotó el límite de uso de la cuenta: corría con Fable 5.2, que cuesta el doble por token que Opus 5.5
 y tiene su propio tope semanal. No fue un fallo de los scripts ni de la red. Lo que baja el consumo: 10 corridas al día en vez de 24,
