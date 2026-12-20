@@ -2,6 +2,7 @@
 # Uso: python3 datos.py [ETH|SOL|XRP]
 #   Escribe datos.json (valores con fuente y hora), velas.json (velas para las gráficas) e imprime el resumen.
 #   Solo lee datos públicos. No publica ni usa claves. Sale con error si Binance no responde o los datos no están frescos.
+#   Si lo corres dos veces (en el cierre), actualiza sus valores y conserva las claves que le hayas agregado a datos.json.
 # Qué calcula: precio, segunda fuente (compuerta 2), frescura (compuerta 1), variaciones, RSI14, MA50, MA200, media de
 #   200 semanas, ATR14, máximos y mínimos, volumen, rachas, ciclo, DESDE CUÁNDO, futuros, Fear & Greed y la elegibilidad
 #   de los temas que salen solo de datos (T2, T4, T5, T9, T10 d y T11). Todo se recalcula en una segunda pasada.
@@ -421,6 +422,11 @@ datos = dict(
 if otra and r.get('otra_15m'):
     o15 = velas(r['otra_15m']); po = o15[-1][4]
     datos['otra_moneda'] = dict(simbolo=otra, precio=po, h1_pct=R2((po / o15[-5][4] - 1) * 100), h4_pct=R2((po / o15[-17][4] - 1) * 100), h24_pct=R2((po / o15[-97][4] - 1) * 100), fuente=f'Binance {otra}USDT', hora=hora)
+try:   # si ya había un datos.json de esta corrida, conserva lo que se le agregó a mano (noticias, tendencias, ETF, agenda)
+    viejo = json.load(open('datos.json', encoding='utf-8'))
+    datos.update({k: x for k, x in viejo.items() if k not in datos})
+except Exception:
+    pass
 json.dump(datos, open('datos.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1, default=str)
 json.dump({'15m': q15, '1h': q1h, '4h': q4h, '1d': dia, '1w': q1w, '1M': velas(r['1M']) if r.get('1M') else [], 'paxg_1d': velas(r['paxg']) if r.get('paxg') else [], 'ethbtc_1d': velas(r['ethbtc']) if r.get('ethbtc') else [],
            'eth_1d': velas(r['eth']) if r.get('eth') else [], 'sol_1d': velas(r['sol']) if r.get('sol') else [], 'formato': '[apertura_ms, apertura, maximo, minimo, cierre, volumen, cierre_ms]'},
