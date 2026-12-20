@@ -9,7 +9,8 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 | `inicio.py` | Lee el perfil público de Sird07, arma `memoria.json` (14 días de publicaciones, vistas, likes, comentarios, interacción por cada 1.000 vistas, encuestas, invitaciones, banda de largo y etiqueta) y da el VEREDICTO de la corrida. |
 | `radar.py` | Lee Binance News y deja en `radar.json` las notas de BTC de las últimas N horas. Uso: `python3 radar.py 24`. |
 | `marcador.py` | En el cierre de las 19 h (hora Colombia), compara el umbral del cierre anterior con la vela diaria de Binance y deja en `marcador.json` la línea del marcador, el resumen de la semana y el resultado de la encuesta. |
-| `control.py` | Control del texto antes de publicar: políticas de Square, voz Sird07, hashtags, monedas, invitación a seguir, variedad de largo y etiqueta, y marcador. Uso: `python3 control.py post` o `python3 control.py articulo`. |
+| `control.py` | Control del texto antes de publicar: políticas de Square, voz Sird07 (v2: tope de cifras, frase al lector, sesgo, lente y gancho), hashtags, monedas, invitación a seguir por turno, variedad de largo y etiqueta, y marcador. Uso: `python3 control.py post` o `python3 control.py articulo`. |
+| `vecinos.py` | Para el aviso del cierre: lista hasta 6 publicaciones ajenas y recientes sobre Bitcoin (español o inglés, 300 vistas o más) a las que Samir puede dejar un comentario. Solo lee; no comenta ni publica. Uso: `python3 vecinos.py [minutos] [vistas]`. |
 | `marca.py` | Identidad visual de las gráficas: papel, sello Sird07, tipografías, marcadores ▲ ◆ ▼ y una revisión que no deja guardar una imagen con textos encimados, cortados o en la esquina de la marca de agua de Square. |
 | `VOZ.md` | Guía de redacción de la voz Sird07. |
 | `fuentes/` | Bricolage Grotesque (instancias fijas, renombradas "Bricolage Sird07") e IBM Plex Mono, ambas con licencia SIL Open Font License 1.1 (textos en `fuentes/OFL-*.txt`). |
@@ -25,6 +26,21 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 - Segunda fuente de precio: Coinbase, respaldo CoinGecko y, si la red del entorno las bloquea, el índice de precio de los futuros de Binance.
   El 20-dic-2026 la red bloqueaba `api.exchange.coinbase.com` y `api.coingecko.com`: sin ese tercer respaldo la compuerta 2 no se cumple
   y la tarea pide aprobación en vez de publicar.
+
+## Voz v2 (20-dic-2026)
+Las reglas están en `VOZ.md` y `control.py` las exige. El post declara en `historia.json` tres claves nuevas:
+`al_lector` (la frase que le habla de tú al lector), `lente` (`"psicologia"`, `"operaciones"` o `null`) y `frase_lente`.
+- Máximo 12 cifras en el texto corrido (sin contar el mapa ▲ ◆ ▼, el marcador, la invitación, fechas ni horas)
+  y 5 niveles de precio distintos (6 en el cierre). El artículo no tiene tope.
+- La `respuesta` dice "sesgo alcista", "sesgo bajista" o "sesgo neutral"; una sola expresión de duda por post.
+- Lente de psicología en el pulso, el cierre y los futuros; la de operaciones, solo en la noticia.
+- El gancho trae una cifra o un DESDE CUÁNDO.
+- Invitación a seguir: `inicio.py` deja en `memoria.json` quién la lleva hoy (`invitacion_toca`: el cierre y otras dos
+  franjas, que rotan por día; el miércoles, la del artículo de las 21 h) y cuáles no repetir (`invitaciones_recientes`).
+- Pruebas: `pruebas/prueba_control.py` arma 28 casos (en una carpeta vacía: `cp ../*.py . && python3 inicio.py >/dev/null && python3 ../pruebas/prueba_control.py`); el ejemplo de `VOZ.md` debe pasar tal cual.
+
+Son criterio de redacción, no un resultado medido: en los posts de Sird07 las vistas no dependen de cuántas cifras llevan.
+Lo que sí salió de la muestra de 5.506 posts: hablarle al lector sube la interacción (59 % frente a 43 %).
 
 ## Cómo la usa la tarea
 Cada corrida de la tarea es una sesión nueva que empieza por esta línea de sus instrucciones

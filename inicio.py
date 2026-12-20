@@ -1,4 +1,4 @@
-# inicio.py - portero y memoria de la tarea "Square Sird07" (v4, 20-dic-2026)
+# inicio.py - portero y memoria de la tarea "Square Sird07" (v5, 20-dic-2026)
 # Uso: python3 inicio.py   -> escribe memoria.json e imprime el VEREDICTO.
 #      SQUARE_AHORA=2026-12-21T12:45 python3 inicio.py   -> simula esa hora de Colombia (solo para pruebas).
 # v2: suma likes, comentarios, citas y compartidos; interaccion por 1.000 vistas;
@@ -8,6 +8,8 @@
 # v4: parrilla 13, 15, 19, 21 y 23 h (la franja de las 17 h pasa a las 23 h); un post entre las 00:00 y
 #     las 00:40 es la previa recuperada del dia anterior; disparadores de precio solo mayores, a cualquier hora;
 #     aprendizaje por tipo (post o articulo) y % de posts con alguna interaccion; SQUARE_AHORA para pruebas.
+# v5: turno de la invitacion a seguir (invitacion_toca: el cierre y otras dos franjas, que rotan por dia)
+#     e invitaciones de las 5 publicaciones anteriores (invitaciones_recientes), para no repetirlas.
 import json, os, re, subprocess, datetime as dt
 from zoneinfo import ZoneInfo
 B=ZoneInfo('America/Bogota'); U='https://www.binance.com/bapi/composite/'
@@ -49,6 +51,8 @@ for _ in range(8):
     if not d.get('contents') or not off or pubs[-1]['dias_atras']>14: break
 assert pubs, 'perfil vacio'
 hoy=[q for q in pubs if q['dia']==(now-COLA).date().isoformat()]; fh=[q['franja'] for q in hoy]
+D0=(now-COLA).date(); toca=['cierre']+(['noticia','futuros'] if D0.timetuple().tm_yday%2==0 or D0.weekday()==2 else ['pulso','previa'])  # v5: el miercoles, el articulo de las 21 h
+rec=[l for l in (next((z.strip() for z in q['texto'].split('\n') if INV.search(z)),None) for q in [q for q in pubs if q['franja']!='encuesta'][:5]) if l]
 ul=min([q['minutos_atras'] for q in pubs if q['franja']!='encuesta'] or [9999])
 old=[q for q in pubs if 1<=q['dias_atras']<=14 and q['vistas'] is not None]
 md=lambda v:[sorted(v)[len(v)//2],len(v)] if v else [0,0]
@@ -83,12 +87,12 @@ V=f'NO PUBLIQUES (publicado hace {ul} min)' if ul<25 else (f'NO PUBLIQUES (la fr
 pp=[q for q in pubs if q['franja']!='encuesta' and q['tipo']=='post']
 ult=dict(banda=pp[0]['banda'],etiqueta=pp[0]['etiqueta'],hora_col=pp[0]['hora_col']) if pp else {}
 va=[f"{q['hora_col'][5:16]} {q['franja']} {q['verificacion']} {q['enlace']}" for q in pubs if q['dias_atras']<=1 and str(q['verificacion'] or '').upper() in ('UNSURE','FAIL','FAILED','REJECT','REJECTED')]
-m=dict(leido_col=now.isoformat(timespec='minutes'),veredicto=V,precio=al,titulares=nt,seguidores=u.get('totalFollowerCount'),publicaciones_hoy=len(hoy),franjas_hoy=fh,minutos_desde_la_ultima=ul,interaccion_hoy=tasa([q for q in hoy if q['franja']!='encuesta']),invitaciones_hoy=[q['franja'] for q in hoy if q['invitacion']],bandas_hoy=[q['banda'] for q in hoy if q['franja']!='encuesta' and q['tipo']=='post'],ultima=ult,alerta_verificacion=va,aprendizaje=ap,publicaciones=pubs)
+m=dict(leido_col=now.isoformat(timespec='minutes'),veredicto=V,precio=al,titulares=nt,seguidores=u.get('totalFollowerCount'),publicaciones_hoy=len(hoy),franjas_hoy=fh,minutos_desde_la_ultima=ul,interaccion_hoy=tasa([q for q in hoy if q['franja']!='encuesta']),invitaciones_hoy=[q['franja'] for q in hoy if q['invitacion']],invitacion_toca=toca,invitaciones_recientes=rec,bandas_hoy=[q['banda'] for q in hoy if q['franja']!='encuesta' and q['tipo']=='post'],ultima=ult,alerta_verificacion=va,aprendizaje=ap,publicaciones=pubs)
 json.dump(m,open('memoria.json','w'),ensure_ascii=False,indent=1)
 print('VEREDICTO:',V,'| hora',now.strftime('%H:%M'),'| franjas de hoy',fh,'| precio:',al or 'sin disparador','| titulares:',nt or 'ninguno')
 if V[0] in 'PR':
     print('v='+dt.datetime.now(dt.timezone.utc).strftime('%H%M'),'| seguidores',m['seguidores'],'| ultima hace',ul,'min')
-    print('posts con alguna interaccion en 7 dias:',ap['pct_con_interaccion_7d'],'% (referencia 39 %) | interaccion por 1.000 vistas: hoy',m['interaccion_hoy'],'| 7 dias',ap['interaccion_7d'],'| meta',ap['meta_interaccion'],'| invitaciones hoy',m['invitaciones_hoy'],'| ultima: banda',ult.get('banda'),'etiqueta',ult.get('etiqueta'),'| bandas hoy',m['bandas_hoy'])
+    print('posts con alguna interaccion en 7 dias:',ap['pct_con_interaccion_7d'],'% (referencia 39 %) | interaccion por 1.000 vistas: hoy',m['interaccion_hoy'],'| 7 dias',ap['interaccion_7d'],'| meta',ap['meta_interaccion'],'| invitaciones hoy',m['invitaciones_hoy'],'| invitacion: hoy toca en',toca,'| recientes (no repetir)',rec,'| ultima: banda',ult.get('banda'),'etiqueta',ult.get('etiqueta'),'| bandas hoy',m['bandas_hoy'])
     if va: print('ALERTA DE VERIFICACION (Square marco como dudoso):',' || '.join(va))
     print('aprendizaje',json.dumps(ap,ensure_ascii=False))
     for q in pubs: print(q['hora_col'][5:16],q['tipo'][:4],q['franja'][:7].ljust(7),str(q['vistas']).rjust(6),'| L',q['likes'],'C',q['comentarios'],'I',q['interaccion_1000'],'|',q['banda'],q['etiqueta'] or '-','|',q['primera_linea'][:80],'|',' '.join(q['hashtags']),'| enlazados',q['enlazados'],q['verificacion'] or '',('| encuesta '+str(q['encuesta']['votos'])+' votos') if q['encuesta'] else '')

@@ -1,8 +1,11 @@
-# control.py - control del PASO 8 (v3, 17-dic-2026). Uso: python3 control.py post | articulo
+# control.py - control del PASO 8 (v4, 20-dic-2026). Uso: python3 control.py post | articulo
 # v2: invitacion a seguir (solo las de la lista, en su lugar y con su tope), largo por bandas,
 #     etiqueta de la lectura sin repetir, y en el cierre el MARCADOR y la condicion en formato fijo.
 # v3: voz Sird07 (VOZ.md): frases de plantilla prohibidas, sin emojis (marcadores ▲ ◆ ▼),
 #     un parentesis como maximo, etiquetas nuevas y el umbral del cierre en formato fijo.
+# v4: voz v2: tope de cifras y de niveles de precio, frase al lector (al_lector), sesgo en la respuesta,
+#     una sola expresion de duda, lente declarada (lente, frase_lente), gancho con cifra o DESDE CUANDO,
+#     e invitacion por turno (memoria.json: invitacion_toca) con una variante por franja.
 import re, json, sys
 A=sys.argv[1:]==['articulo']
 r=open('post.txt',encoding='utf-8').read(); t=r.strip()
@@ -42,29 +45,59 @@ sp=re.findall(r'\$[A-Za-z]{2,9}\b(?! )',a)
 ev=h['evidencias']; falta=[e['valor'] for e in ev if e['valor'] not in a]; sinf=[e['dato'] for e in ev if not e.get('fuente')]
 # --- v2 ---
 fr=h.get('franja',''); D='(lunes|martes|miércoles|jueves|viernes|sábado|domingo)'
-INV=[(rf'El {D} a las 00:00 UTC reviso si (?:este umbral|esta lectura) aguantó\. Si quieres verlo, sígueme\.',1),
-     (rf'El resultado de este mapa sale en el cierre del {D} a las 00:00 UTC\. Para verlo, sígueme\.',1),
-     (r'Cada día a las 00:00 UTC publico el mapa del día\. Si te sirve, sígueme\.',0),
-     (r'El domingo hago el balance de la semana con estos niveles\. Si te interesa, sígueme\.',0)]
+INV=[(rf'El {D} a las 00:00 UTC reviso si (?:este umbral|esta lectura) aguantó\. Si quieres verlo, sígueme\.','cierre'),
+     (rf'El resultado de este mapa sale en el cierre del {D} a las 00:00 UTC\. Para verlo, sígueme\.','cierre'),
+     (r'Cada día explico la noticia de Bitcoin que más pesa, con sus cifras\. Si te sirve, sígueme\.','noticia'),
+     (r'Cada día leo el pulso del precio con velas de 1 hora\. Para verlo, sígueme\.','pulso'),
+     (r'Cada día reviso quién quedó atrapado en los futuros de Bitcoin\. Para verlo, sígueme\.','futuros'),
+     (r'Cada día dejo la agenda de las próximas 24 horas en UTC\. Si te sirve, sígueme\.','previa'),
+     (r'Cada día a las 00:00 UTC publico el mapa del día\. Si te sirve, sígueme\.',''),
+     (r'El domingo hago el balance de la semana con estos niveles\. Si te interesa, sígueme\.',''),
+     (r'Los miércoles publico un artículo sobre la mente del trader\. Si te interesa, sígueme\.','')]
 def cual(s):
     return next((i for i,(p,_) in enumerate(INV) if re.search(p,s or '')),None)
 pubs=[p for p in m.get('publicaciones',[]) if p.get('franja')!='encuesta']
 li=[l for l in cu if re.search(r'sígueme|follow me',l,re.I)]
+toca=m.get('invitacion_toca') or ['cierre']  # v4: la invitacion va por turno (inicio.py v5)
 inv=''
-if li or h.get('invitacion'):
-    k=cual(li[0]) if len(li)==1 else None; hoy=m.get('invitaciones_hoy',[])
-    if len(li)!=1 or k is None or not re.fullmatch(INV[k][0],li[0]): inv='no es una invitación de la lista P2'
+if fr in toca:
+    k=cual(li[0]) if len(li)==1 else None
+    if len(li)!=1 or k is None or not re.fullmatch(INV[k][0],li[0]): inv='hoy esta franja lleva UNA invitación de la lista de VOZ.md, copiada tal cual (memoria.json: invitacion_toca)'
     elif cu[-1]!=li[0]: inv='la invitación no es la última línea antes de los hashtags'
     elif not h.get('invitacion'): inv='falta invitacion: true en historia.json'
-    elif fr=='alerta' or fr not in ('noticia','pulso','futuros','cierre','previa'): inv='solo va en el cierre o en otra franja de la parrilla, nunca en alertas'
-    elif INV[k][1] and fr!='cierre': inv='esa invitación es solo para el cierre'
-    elif fr=='cierre' and 'cierre' in hoy: inv='el cierre de hoy ya la llevó'
-    elif fr!='cierre' and [f for f in hoy if f!='cierre']: inv='hoy ya salió la invitación fuera del cierre'
-    elif k in [cual(p.get('texto')) for p in pubs[:5]]: inv='repite la invitación de una de las 5 publicaciones anteriores'
+    elif INV[k][1] and fr!=INV[k][1]: inv='esa invitación es de la franja '+INV[k][1]
+    elif k in [cual(p.get('texto')) for p in pubs[:5]]: inv='repite la invitación de una de las 5 publicaciones anteriores (memoria.json: invitaciones_recientes)'
+elif li or h.get('invitacion'): inv='hoy esta franja no lleva invitación (memoria.json: invitacion_toca)'
 ETQ=re.compile(r'^(Diagnóstico|Lo que veo|Balance|Estado|Señal)\b',re.M)
 e1=ETQ.search(t); e1=e1.group(1) if e1 else None
 ul=m.get('ultima') or {}
 var='' if A else ('misma banda que la publicación anterior ('+banda+')' if ul.get('banda')==banda else 'misma etiqueta que la publicación anterior ('+str(e1)+')' if e1 and e1==ul.get('etiqueta') else 'la previa debe ser corta: hoy no salió ninguna' if fr=='previa' and banda!='corta' and 'corta' not in m.get('bandas_hoy',[]) else '')
+# --- v4: voz v2 (VOZ.md) ---
+MES='enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre'
+def cifras(s):  # numeros del texto, sin fechas, horas ni numeracion de listas
+    s=re.sub(rf'\b\d{{1,2}} de (?:{MES})(?: de \d{{4}})?','',s,flags=re.I); s=re.sub(r'\b\d{1,2}:\d{2}\b','',s); s=re.sub(r'^\s*\d\.\s','',s,flags=re.M)
+    return re.findall(r'\$?\d[\d.,]*',s)
+fijas=[mj.get(k) for k in ('linea','encuesta','semana') if mj.get(k)]+li  # el marcador y la invitacion no cuentan
+cuerpo=[l for l in cu if l not in fijas]; prosa=[l for l in cuerpo if l[:1] not in '▲◆▼']
+nc=len(cifras('\n'.join(prosa))); nn=len(set(re.findall(r'\$\d{2,3}\.\d{3}','\n'.join(cuerpo)))); tope=6 if fr=='cierre' else 5
+dudas=re.findall(r'todavía no|aún no|sin confirmar|no confirma',' '.join(cu),re.I)
+g=ti if A else L[0]; al=(h.get('al_lector') or '').strip(); le=h.get('lente'); fl=(h.get('frase_lente') or '').strip()
+TU=r'\b(tú|tu|tus|te|ti|contigo|estás|tienes|puedes|quieres|ves|miras|vas|llevas|sabes|eres|operas|esperas|sientes|crees|piensas|compras|vendes|entras|sigues|buscas|necesitas|usas|guardas|pagas|pierdes)\b|\b(?!triste|existe|resiste|insiste|consiste|persiste|asiste|desiste|contraste|desgaste)\w{2,}(?:aste|iste)\b'
+CONSEJO=r'\b(deber[ií]as?|debes|conviene|recomiendo|aprovecha|mant[eé]n|acumula|aguanta|no vendas|no compres|compra|vende|espera a|sal de|entra en)\b'
+v2=[]
+if not A and nc>12: v2.append(f'{nc} cifras en el texto corrido (máximo 12, sin contar el mapa ▲ ◆ ▼, el marcador, la invitación, fechas ni horas)')
+if not A and nn>tope: v2.append(f'{nn} niveles de precio distintos (máximo {tope})')
+if not A and len(dudas)>1: v2.append('más de una expresión de duda: '+', '.join(dudas))
+if not re.search(r'sesgo (alcista|bajista|neutral)',h['respuesta'],re.I): v2.append('la respuesta de historia.json no dice "sesgo alcista", "sesgo bajista" o "sesgo neutral"')
+if not al or al not in t or al in li: v2.append('falta al_lector en historia.json (la frase que le habla de tú al lector) o no está tal cual en el post')
+elif not re.search(TU,al,re.I): v2.append('al_lector no le habla de tú al lector')
+elif re.search(CONSEJO,al,re.I): v2.append('al_lector aconseja (P1): di qué pasa, no qué hacer')
+if le not in (None,'psicologia','operaciones'): v2.append('lente debe ser "psicologia", "operaciones" o null')
+elif fr in ('pulso','cierre','futuros') and le!='psicologia': v2.append('en el pulso, el cierre y los futuros la lente es la de psicología (lente y frase_lente en historia.json)')
+elif le=='operaciones' and fr!='noticia': v2.append('la lente de operaciones solo va en la noticia')
+elif le and (not fl or fl not in t): v2.append('frase_lente no está tal cual en el post')
+if not re.search(r'\d|\bdesde\b|primera vez',g,re.I): v2.append('el gancho no trae una cifra ni un DESDE CUÁNDO')
+elif len(cifras(g))>3: v2.append('más de 3 cifras en el gancho')
 mk=''
 if fr=='cierre':
     if not any(re.fullmatch(r'◆ Umbral: si \$BTC cierra el día (bajo|sobre) \$\d{1,3}(\.\d{3})*, cambio de lectura\.',l) for l in cu): mk='falta el umbral en formato fijo ("◆ Umbral: si $BTC cierra el día bajo $X, cambio de lectura.")'
@@ -75,7 +108,7 @@ if re.search(rf'(La lectura del {D} (se mantiene|falló)|El umbral del {D} (agua
 F={'monedas':1<=len(c)<=3 and not sp,'hashtags':ho,'moneda en la línea 1':re.search(r'\$[A-Za-z]',L[0]),'frases prohibidas':not x,'voz: '+'; '.join(voz):not voz,'markdown':not md,'emojis: '+''.join(sorted(set(emo))):not emo,'mayúsculas':len(caps)<=2,'hora no UTC':not hz,'pregunta al final':not q,
  'tamaño':(0<len(ti)<=70 and '\n' not in ti and 3500<=b<=9000) if A else (b<=1950 and 90<=w2<=210 and len(L[0])<=90 and len(L)>1 and 'ÚLTIMA HORA' not in t),
  'gancho':(ti if A else L[0])==h['gancho'].strip(),'respuesta':h['respuesta'].strip() in t,'evidencias':2<=len(ev)<=(6 if A else 4) and not sinf and not falta,'historia.json':h['hipotesis'].strip() and h['que_sigue'] and 0<len(h['titulo_imagen'].split())<=8,
- 'invitación: '+inv:not inv,'variedad: '+var:not var,'marcador: '+mk:not mk}
+ 'invitación: '+inv:not inv,'variedad: '+var:not var,'marcador: '+mk:not mk,'voz v2: '+'; '.join(v2):not v2}
 F=[n.rstrip(': ') for n,v in F.items() if not v]
-print('bytes',b,'| palabras',w2,'(',banda,') | línea 1:',len(L[0]),'| voz',voz or 'ok','| monedas',c,sp,'| hashtags',ht,'| prohibidas',x,'| mayúsculas',caps,'| hora no UTC',hz,'| valores que faltan',falta,'| etiqueta',e1,'| anterior',ul.get('banda'),ul.get('etiqueta'),'| franja',fr)
+print('bytes',b,'| palabras',w2,'(',banda,') | línea 1:',len(L[0]),'| voz',voz or 'ok','| monedas',c,sp,'| hashtags',ht,'| prohibidas',x,'| mayúsculas',caps,'| hora no UTC',hz,'| valores que faltan',falta,'| etiqueta',e1,'| anterior',ul.get('banda'),ul.get('etiqueta'),'| franja',fr,'| cifras',nc,'| niveles',nn,'| dudas',len(dudas),'| lente',le,'| invitación toca',fr in toca)
 print('FALLAS:',F or 'ninguna'); assert not F
