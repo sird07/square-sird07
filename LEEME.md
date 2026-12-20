@@ -30,6 +30,11 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
   El 20-dic-2026 la red bloqueaba `api.exchange.coinbase.com` y `api.coingecko.com`: sin ese tercer respaldo la compuerta 2 no se cumple
   y la tarea pide aprobación en vez de publicar.
 
+## Caída del 18 al 20-dic-2026
+La tarea dejó de publicar porque se agotó el límite de uso de la cuenta: corría con Fable 5.2, que cuesta el doble por token que Opus 5.5
+y tiene su propio tope semanal. No fue un fallo de los scripts ni de la red. Lo que baja el consumo: 10 corridas al día en vez de 24,
+`datos.py` y `formatos.py` (menos trabajo por corrida) y el modelo de la tarea, que solo se cambia si Samir lo pide.
+
 ## Voz v2 (20-dic-2026)
 Las reglas están en `VOZ.md` y `control.py` las exige. El post declara en `historia.json` tres claves nuevas:
 `al_lector` (la frase que le habla de tú al lector), `lente` (`"psicologia"`, `"operaciones"` o `null`) y `frase_lente`.
