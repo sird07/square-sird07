@@ -13,6 +13,18 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 | `marca.py` | Identidad visual de las gráficas: papel, sello Sird07, tipografías, marcadores ▲ ◆ ▼ y una revisión que no deja guardar una imagen con textos encimados, cortados o en la esquina de la marca de agua de Square. |
 | `VOZ.md` | Guía de redacción de la voz Sird07. |
 | `fuentes/` | Bricolage Grotesque (instancias fijas, renombradas "Bricolage Sird07") e IBM Plex Mono, ambas con licencia SIL Open Font License 1.1 (textos en `fuentes/OFL-*.txt`). |
+| `vigia/vigia.py` y `.github/workflows/vigia.yml` | Vigía fuera de Claude: GitHub Actions lee el perfil público cada 30 minutos (de 19:25 a 06:55 UTC) y abre el issue "Franja perdida: <franja> <fecha>" si una franja lleva 80 minutos sin salir. No publica nada ni usa claves. |
+
+## Parrilla y horario (desde el 20-dic-2026)
+- Franjas, hora Colombia: 13 h noticia, 15 h pulso, 19 h cierre, 21 h futuros y 23 h previa. La de las 17 h se movió a las 23 h:
+  en una muestra de 5.506 posts, publicar de 16:00 a 18:59 rinde x0,76 y de 19:00 a 23:59, entre x1,12 y x1,31.
+- La tarea corre 10 veces al día: a las :45 de las 12, 14, 18, 20 y 22 (parrilla) y una hora después de cada una (recuperar o alertar).
+- `inicio.py` usa el "día operativo": lo publicado entre las 00:00 y las 00:40 cuenta como la previa del día anterior.
+- Alertas: solo disparadores mayores (4 % en 1 h o 6 % en 4 h; mínimo del ciclo, máximo o mínimo de 30 días o múltiplo de $10.000;
+  12 % en ETH, SOL o XRP; CPI, empleo y FOMC; noticia mayor confirmada).
+- Segunda fuente de precio: Coinbase, respaldo CoinGecko y, si la red del entorno las bloquea, el índice de precio de los futuros de Binance.
+  El 20-dic-2026 la red bloqueaba `api.exchange.coinbase.com` y `api.coingecko.com`: sin ese tercer respaldo la compuerta 2 no se cumple
+  y la tarea pide aprobación en vez de publicar.
 
 ## Cómo la usa la tarea
 Cada corrida de la tarea es una sesión nueva que empieza por esta línea de sus instrucciones
@@ -25,8 +37,9 @@ Los `.py` quedan en la carpeta de trabajo; `fuentes/` y `VOZ.md` se leen desde `
 
 ## Para cambiar algo (también desde un chat nuevo)
 1. Edita y prueba aquí: `control.py` con posts de ejemplo, `marca.py` con `M.guardar()`
-   (debe decir OK), `marcador.py` con `MARCADOR_AHORA=<fecha ISO en UTC>` y `inicio.py`
-   comparando su `memoria.json` con la versión anterior.
+   (debe decir OK), `marcador.py` con `MARCADOR_AHORA=<fecha ISO en UTC>`, `inicio.py`
+   con `SQUARE_AHORA=<fecha ISO en hora Colombia>` y comparando su `memoria.json` con la versión
+   anterior, y el vigía con `VIGIA_AHORA=<fecha ISO en hora Colombia> python3 vigia/vigia.py --seco`.
 2. Haz commit y push.
 3. Cambia el commit en la línea del INICIO de las instrucciones de la tarea
    "Square Sird07 · radar y posts ES/EN" y comprueba que el texto guardado en la tarea sea

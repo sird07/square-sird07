@@ -1,13 +1,27 @@
-# inicio.py - portero y memoria de la tarea "Square Sird07" (v3, 17-dic-2026)
+# inicio.py - portero y memoria de la tarea "Square Sird07" (v4, 20-dic-2026)
 # Uso: python3 inicio.py   -> escribe memoria.json e imprime el VEREDICTO.
+#      SQUARE_AHORA=2026-12-21T12:45 python3 inicio.py   -> simula esa hora de Colombia (solo para pruebas).
 # v2: suma likes, comentarios, citas y compartidos; interaccion por 1.000 vistas;
 #     votos de las encuestas; invitaciones del dia; banda y etiqueta de cada post;
 #     alerta si Square marca un post como dudoso.
 # v3: reconoce las etiquetas de la voz Sird07 (Diagnóstico, Lo que veo, Balance, Estado, Señal).
-import json, re, subprocess, datetime as dt
+# v4: parrilla 13, 15, 19, 21 y 23 h (la franja de las 17 h pasa a las 23 h); un post entre las 00:00 y
+#     las 00:40 es la previa recuperada del dia anterior; disparadores de precio solo mayores, a cualquier hora;
+#     aprendizaje por tipo (post o articulo) y % de posts con alguna interaccion; SQUARE_AHORA para pruebas.
+import json, os, re, subprocess, datetime as dt
 from zoneinfo import ZoneInfo
-B=ZoneInfo('America/Bogota'); now=dt.datetime.now(B); h=now.hour; U='https://www.binance.com/bapi/composite/'
-SR={12:'noticia',14:'pulso',16:'futuros',18:'cierre',20:'previa'}; G={k+1:v for k,v in SR.items()}
+B=ZoneInfo('America/Bogota'); U='https://www.binance.com/bapi/composite/'
+now=dt.datetime.fromisoformat(os.environ['SQUARE_AHORA']) if os.environ.get('SQUARE_AHORA') else dt.datetime.now(B)
+now=now.replace(tzinfo=B) if now.tzinfo is None else now.astimezone(B); h=now.hour
+SR={12:'noticia',14:'pulso',18:'cierre',20:'futuros',22:'previa'}; G={k+1:v for k,v in SR.items()}
+G0={13:'noticia',15:'pulso',17:'futuros',19:'cierre',21:'previa'}; CAMBIO=dt.datetime(2026,12,20,12,0,tzinfo=B)  # antes de CAMBIO regia la parrilla anterior
+COLA=dt.timedelta(minutes=41)  # dia operativo: lo publicado entre las 00:00 y las 00:40 cuenta para el dia anterior
+def franja(t,enc):
+    if enc: return 'encuesta'
+    for s,n in (G0 if t<CAMBIO else G).items():  # cada franja va de 20 minutos antes de su hora a 100 minutos despues
+        b=t.replace(hour=s,minute=0,second=0,microsecond=0)
+        if any(dt.timedelta(minutes=-20)<=t-x<dt.timedelta(minutes=100) for x in (b,b-dt.timedelta(days=1))): return n
+    return 'alerta'
 INV=re.compile(r'sígueme|síganme|sigue la cuenta',re.I)
 ETQ=re.compile(r'^(Diagnóstico|Lo que veo|Balance|Estado|Señal|Mi lectura|Para mí|Mi conclusión|En corto)\b',re.M)
 def get(url,post=None):
@@ -26,36 +40,36 @@ pubs=[]; off='-1'
 for _ in range(8):
     d=get(U+'v2/friendly/pgc/content/queryUserProfilePageContentsWithFilter?targetSquareUid='+u['squareUid']+'&filterType=ALL&timeOffset='+str(off))['data']
     for x in (d.get('contents') or []):
-        t=dt.datetime.fromtimestamp(int(x['firstReleaseTime'] or x['createTime'])/1000,B); y=(t+dt.timedelta(minutes=20)).hour
+        t=dt.datetime.fromtimestamp(int(x['firstReleaseTime'] or x['createTime'])/1000,B)
         txt=((x.get('title') or '')+'\n'+(x.get('bodyTextOnly') or '')).strip()
         vi=x.get('viewCount'); li=x.get('likeCount') or 0; co=x.get('commentCount') or 0; ci=x.get('quoteCount') or 0; cp=x.get('shareCount') or 0
         e=ETQ.search(txt)
-        pubs.append(dict(hora_col=t.isoformat(timespec='minutes'),minutos_atras=round((now-t).total_seconds()/60),dias_atras=round((now-t).total_seconds()/86400,1),tipo='articulo' if x.get('contentType')==2 else 'post',franja='encuesta' if x.get('poll') else G.get(y) or G.get(y-1,'alerta'),primera_linea=txt.split('\n')[0][:140],texto=txt,hashtags=[z.strip() for z in (x.get('hashtagList') or [])],enlazados=len(re.findall('RichTextHashTag',x.get('body') or '')),vistas=vi,verificacion=x.get('factCheckStatus'),comentarios=co,likes=li,citas=ci,compartidos=cp,interaccion_1000=round(1000*(li+co+ci+cp)/vi,2) if vi else None,encuesta=encuesta(x.get('poll')),invitacion=bool(INV.search(txt)),etiqueta=e.group(1) if e else None,banda='articulo' if x.get('contentType')==2 else banda(txt),enlace=x.get('webLink')))
+        pubs.append(dict(hora_col=t.isoformat(timespec='minutes'),dia=(t-COLA).date().isoformat(),minutos_atras=round((now-t).total_seconds()/60),dias_atras=round((now-t).total_seconds()/86400,1),tipo='articulo' if x.get('contentType')==2 else 'post',franja=franja(t,x.get('poll')),primera_linea=txt.split('\n')[0][:140],texto=txt,hashtags=[z.strip() for z in (x.get('hashtagList') or [])],enlazados=len(re.findall('RichTextHashTag',x.get('body') or '')),vistas=vi,verificacion=x.get('factCheckStatus'),comentarios=co,likes=li,citas=ci,compartidos=cp,interaccion_1000=round(1000*(li+co+ci+cp)/vi,2) if vi else None,encuesta=encuesta(x.get('poll')),invitacion=bool(INV.search(txt)),etiqueta=e.group(1) if e else None,banda='articulo' if x.get('contentType')==2 else banda(txt),enlace=x.get('webLink')))
     off=d.get('timeOffset')
     if not d.get('contents') or not off or pubs[-1]['dias_atras']>14: break
 assert pubs, 'perfil vacio'
-hoy=[q for q in pubs if q['hora_col'][:10]==now.date().isoformat()]; fh=[q['franja'] for q in hoy]
+hoy=[q for q in pubs if q['dia']==(now-COLA).date().isoformat()]; fh=[q['franja'] for q in hoy]
 ul=min([q['minutos_atras'] for q in pubs if q['franja']!='encuesta'] or [9999])
 old=[q for q in pubs if 1<=q['dias_atras']<=14 and q['vistas'] is not None]
 md=lambda v:[sorted(v)[len(v)//2],len(v)] if v else [0,0]
 gr={'con_tema':lambda q:q['enlazados']>2 and q['hashtags'][:1]!=['#Bitcoin'],'sin_tema':lambda q:q['enlazados']<3}
 for q in old: gr.setdefault(q['franja'],lambda z,f=q['franja']:z['franja']==f)
+gr.update({'tipo_post':lambda q:q['tipo']=='post' and q['franja']!='encuesta','tipo_articulo':lambda q:q['tipo']=='articulo'})
 bs=md([q['vistas'] for q in old])[0]
 def tasa(v):
     V=sum(q['vistas'] or 0 for q in v); I=sum(q['likes']+q['comentarios']+q['citas']+q['compartidos'] for q in v)
     return round(1000*I/V,2) if V else None
 o7=[q for q in pubs if 1<=q['dias_atras']<=7 and q['vistas'] and q['franja']!='encuesta']
-ap=dict(con_mas_de_24h=len(old),base=bs,despegues=[q['hora_col'][5:16]+' '+q['franja'] for q in old if bs and q['vistas']>=3*bs],mediana_y_n={n:md([q['vistas'] for q in old if f(q)]) for n,f in gr.items()},interaccion_7d=tasa(o7),meta_interaccion=4.6,top_interaccion=[f"{q['hora_col'][5:16]} {q['franja']} {q['interaccion_1000']}/1000 | {q['primera_linea'][:60]}" for q in sorted([q for q in old if (q['vistas'] or 0)>=50 and q['franja']!='encuesta'],key=lambda q:-(q['interaccion_1000'] or 0))[:3]])
-N=h>=23 or h<7; al=[]; nt=[]
+pi=round(100*sum(1 for q in o7 if q['likes']+q['comentarios']+q['citas']+q['compartidos']>0)/len(o7),1) if o7 else None
+ap=dict(con_mas_de_24h=len(old),base=bs,pct_con_interaccion_7d=pi,referencia_pct_con_interaccion=39,despegues=[q['hora_col'][5:16]+' '+q['franja'] for q in old if bs and q['vistas']>=3*bs],mediana_y_n={n:md([q['vistas'] for q in old if f(q)]) for n,f in gr.items()},interaccion_7d=tasa(o7),meta_interaccion=4.6,top_interaccion=[f"{q['hora_col'][5:16]} {q['franja']} {q['interaccion_1000']}/1000 | {q['primera_linea'][:60]}" for q in sorted([q for q in old if (q['vistas'] or 0)>=50 and q['franja']!='encuesta'],key=lambda q:-(q['interaccion_1000'] or 0))[:3]])
+al=[]; nt=[]  # v4: solo disparadores mayores, a cualquier hora (4 % en 1 h o 6 % en 4 h; 12 % en ETH, SOL o XRP)
 try:
     k=lambda s,i,n:[[float(v) for v in x[2:5]] for x in get(f'https://data-api.binance.vision/api/v3/klines?symbol={s}USDT&interval={i}&limit={n}')]
-    for s,a,b in [('BTC',4,6) if N else ('BTC',2.5,4)]+[(s,12 if N else 8,99) for s in ('ETH','SOL','XRP')]:
+    for s,a,b in [('BTC',4,6)]+[(s,12,99) for s in ('ETH','SOL','XRP')]:
         c=[x[2] for x in k(s,'15m',21)]; f=lambda i,n:c[i]/c[i-n]*100-100
         if any(abs(f(i,4))>=a or abs(f(i,16))>=b for i in (-1,-2,-3,-4)): al.append(f'{s} {f(-1,4):+.1f} % en 1 h y {f(-1,16):+.1f} % en 4 h')
-    a,b=[x[2] for x in k('BTC','1h',3)][:2]; d=k('BTC','1d',201)[:-1]; w=k('BTC','1w',201)[:-1]; P=10000 if N else 5000
-    av=lambda v,n:sum(x[2] for x in v[-n:])/n
+    a,b=[x[2] for x in k('BTC','1h',3)][:2]; d=k('BTC','1d',201)[:-1]; P=10000
     nv={'máximo de 30 días':max(x[0] for x in d[-30:]),'mínimo de 30 días':min(x[1] for x in d[-30:]),'mínimo del ciclo':min([40832.87]+[x[1] for x in d]),f'múltiplo de {P}':max(a,b)//P*P}
-    if not N: nv.update({'MA50':av(d,50),'MA200':av(d,200),'media de 200 semanas':av(w,200)})
     al+=[f'cierre de 1 h cruzó {n} {v:.0f}: de {a:.0f} a {b:.0f}' for n,v in nv.items() if (a-v)*(b-v)<0]
     A=r'\b(CPI|PPI|PCE|GDP)\b|payrolls|jobs report|unemployment rate|\bU\.?S\.? (\w+ )?inflation|FOMC|Powell|\bFed (cut|hik|rais|hold|keep|lower)|hack|exploit|stolen|drained|depeg|insolv|bankrupt|outage|halt|suspend|paus|freez|frozen|\b([5-9]|\d{2,3}),\d{3} (BTC|bitcoin)|illion (in|of) (bitcoin|BTC)|bitcoin reserve|^(?=.*(coin|crypto|\bBTC|\bETF|Binance|exchange)).*(\bSEC\b|CFTC|Senate|\bbans?\b|approv|reject|court|lawsuit)'
     for p in range(1,6):
@@ -74,7 +88,7 @@ json.dump(m,open('memoria.json','w'),ensure_ascii=False,indent=1)
 print('VEREDICTO:',V,'| hora',now.strftime('%H:%M'),'| franjas de hoy',fh,'| precio:',al or 'sin disparador','| titulares:',nt or 'ninguno')
 if V[0] in 'PR':
     print('v='+dt.datetime.now(dt.timezone.utc).strftime('%H%M'),'| seguidores',m['seguidores'],'| ultima hace',ul,'min')
-    print('interaccion por 1.000 vistas: hoy',m['interaccion_hoy'],'| 7 dias',ap['interaccion_7d'],'| meta',ap['meta_interaccion'],'| invitaciones hoy',m['invitaciones_hoy'],'| ultima: banda',ult.get('banda'),'etiqueta',ult.get('etiqueta'),'| bandas hoy',m['bandas_hoy'])
+    print('posts con alguna interaccion en 7 dias:',ap['pct_con_interaccion_7d'],'% (referencia 39 %) | interaccion por 1.000 vistas: hoy',m['interaccion_hoy'],'| 7 dias',ap['interaccion_7d'],'| meta',ap['meta_interaccion'],'| invitaciones hoy',m['invitaciones_hoy'],'| ultima: banda',ult.get('banda'),'etiqueta',ult.get('etiqueta'),'| bandas hoy',m['bandas_hoy'])
     if va: print('ALERTA DE VERIFICACION (Square marco como dudoso):',' || '.join(va))
     print('aprendizaje',json.dumps(ap,ensure_ascii=False))
     for q in pubs: print(q['hora_col'][5:16],q['tipo'][:4],q['franja'][:7].ljust(7),str(q['vistas']).rjust(6),'| L',q['likes'],'C',q['comentarios'],'I',q['interaccion_1000'],'|',q['banda'],q['etiqueta'] or '-','|',q['primera_linea'][:80],'|',' '.join(q['hashtags']),'| enlazados',q['enlazados'],q['verificacion'] or '',('| encuesta '+str(q['encuesta']['votos'])+' votos') if q['encuesta'] else '')

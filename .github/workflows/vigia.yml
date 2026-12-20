@@ -1,0 +1,27 @@
+name: Vigía de la parrilla
+
+# Revisa el perfil público de Sird07 y abre un issue si una franja de la parrilla no salió.
+# No publica nada y no usa claves. La parrilla es 13, 15, 19, 21 y 23 h de Colombia (18, 20, 00, 02 y 04 UTC).
+on:
+  schedule:
+    - cron: '25,55 19-23,0-6 * * *'   # en UTC; cubre de 80 minutos después de la primera franja a la última
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: vigia
+  cancel-in-progress: false
+
+jobs:
+  vigia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Revisar franjas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 vigia/vigia.py
