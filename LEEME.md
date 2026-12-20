@@ -13,7 +13,9 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 | `control.py` | Control del texto antes de publicar: políticas de Square, voz Sird07 (v2: tope de cifras, frase al lector, sesgo, lente y gancho), hashtags, monedas, invitación a seguir por turno, variedad de largo y etiqueta, y marcador. Uso: `python3 control.py post` o `python3 control.py articulo`. |
 | `vecinos.py` | Para el aviso del cierre: lista hasta 6 publicaciones ajenas y recientes sobre Bitcoin (español o inglés, 300 vistas o más) a las que Samir puede dejar un comentario. Solo lee; no comenta ni publica. Uso: `python3 vecinos.py [minutos] [vistas]`. |
 | `marca.py` | Identidad visual de las gráficas: papel, sello Sird07, tipografías, marcadores ▲ ◆ ▼ y una revisión que no deja guardar una imagen con textos encimados, cortados o en la esquina de la marca de agua de Square. |
+| `formatos.py` | Los 13 formatos de gráfica (F1 a F13) como funciones sobre `marca.py`: reciben la serie, el título, las fuentes y los datos del formato, leen `velas.json` (lo deja `datos.py`) y guardan `grafica.png` ya revisada. Dibujar los 13 tarda menos de 5 segundos. Si un texto no cabe, la función lo dice. |
 | `VOZ.md` | Guía de redacción de la voz Sird07. |
+| `pruebas/` | `prueba_control.py` (28 casos de `control.py`) y `prueba_formatos.py` (dibuja los 13 formatos con datos reales). No publican nada. |
 | `fuentes/` | Bricolage Grotesque (instancias fijas, renombradas "Bricolage Sird07") e IBM Plex Mono, ambas con licencia SIL Open Font License 1.1 (textos en `fuentes/OFL-*.txt`). |
 | `vigia/vigia.py` y `.github/workflows/vigia.yml` | Vigía fuera de Claude: GitHub Actions lee el perfil público cada 30 minutos (de 19:25 a 06:55 UTC) y abre el issue "Franja perdida: <franja> <fecha>" si una franja lleva 80 minutos sin salir. No publica nada ni usa claves. |
 
@@ -54,7 +56,7 @@ Los `.py` quedan en la carpeta de trabajo; `fuentes/` y `VOZ.md` se leen desde `
 
 ## Para cambiar algo (también desde un chat nuevo)
 1. Edita y prueba aquí: `datos.py` contra las referencias de ciclo del prompt (2018: -83 % en 364 días; 2022: -77 % en 378; actual: máximo de cierre 124.658,54 el 6-oct-2025)
-   y contra un cálculo aparte de sus indicadores, `control.py` con posts de ejemplo, `marca.py` con `M.guardar()`
+   y contra un cálculo aparte de sus indicadores, `formatos.py` con `pruebas/prueba_formatos.py` (los 13 deben pasar; mira las imágenes), `control.py` con posts de ejemplo, `marca.py` con `M.guardar()`
    (debe decir OK), `marcador.py` con `MARCADOR_AHORA=<fecha ISO en UTC>`, `inicio.py`
    con `SQUARE_AHORA=<fecha ISO en hora Colombia>` y comparando su `memoria.json` con la versión
    anterior, y el vigía con `VIGIA_AHORA=<fecha ISO en hora Colombia> python3 vigia/vigia.py --seco`.
