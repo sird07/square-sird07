@@ -6,7 +6,11 @@
 # Qué calcula: precio, segunda fuente (compuerta 2), frescura (compuerta 1), variaciones, RSI14, MA50, MA200, media de
 #   200 semanas, ATR14, máximos y mínimos, volumen, rachas, ciclo, DESDE CUÁNDO, futuros, Fear & Greed y la elegibilidad
 #   de los temas que salen solo de datos (T2, T4, T5, T9, T10 d y T11). Todo se recalcula en una segunda pasada.
-import json, subprocess, sys, time, statistics as st, datetime as dt
+import json, signal, subprocess, sys, time, statistics as st, datetime as dt
+try:
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # si cortan la salida (| head), termina sin error
+except Exception:
+    pass
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 UTC = dt.timezone.utc; COL = ZoneInfo('America/Bogota')
