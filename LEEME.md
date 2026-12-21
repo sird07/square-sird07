@@ -35,6 +35,11 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 - Prompt: 63.132 bytes (límite 65.536). El anterior a este, de 62.204 bytes, usaba el commit `6689d43`.
 - Modelo: Opus 5.5. Horario: 10 corridas al día (12:45, 13:45, 14:45, 15:45, 18:45, 19:45, 20:45, 21:45, 22:45 y 23:45, hora Colombia).
 - Primera corrida real tras los cambios de horario y modelo: franja de las 13 h del 20-dic, publicada a las 12:56:52 COL, 11 minutos después de arrancar.
+- Primeras corridas reales con este prompt (20-dic): pulso de las 15 h, publicado a las 14:55:04 COL, 9 minutos después de arrancar (meta: 10), con el sesgo, la frase al lector y la lente de psicología; artículo semanal de las 19 h, publicado a las 19:04:31 COL, 4 minutos después del cierre diario.
+- Comprobación independiente del 20-dic: las 12 cifras del pulso y más de 40 del artículo (semana, medias, RSI, ATR, diciembres desde 2017 y el estudio de las rachas de miedo) coinciden con cuentas propias sobre las velas de Binance.
+- Línea base del 20-dic para medir los cambios: 28 seguidores, base de 160 vistas por publicación y 14 % de publicaciones con alguna interacción en 7 días (referencia: 39 %).
+- En el feed de Square, la portada de un artículo se recorta a su mitad superior: el título y las cifras de F5 quedan a la vista; la minigráfica, no.
+- El 20-dic la segunda fuente de precio volvió a ser Coinbase.
 
 ## Caída del 18 al 20-dic-2026
 La tarea dejó de publicar porque se agotó el límite de uso de la cuenta: corría con Fable 5.2, que cuesta el doble por token que Opus 5.5
