@@ -11,11 +11,11 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 | `radar.py` | Lee Binance News y deja en `radar.json` las notas de BTC de las últimas N horas. Uso: `python3 radar.py 24`. |
 | `marcador.py` | En el cierre de las 19 h (hora Colombia), compara el umbral del cierre anterior con la vela diaria de Binance y deja en `marcador.json` la línea del marcador, el resumen de la semana y el resultado de la encuesta. |
 | `control.py` | Control del texto antes de publicar: políticas de Square, voz Sird07 (v2: tope de cifras, frase al lector, sesgo, lente y gancho), hashtags, monedas, invitación a seguir por turno, variedad de largo y etiqueta, y marcador. Uso: `python3 control.py post` o `python3 control.py articulo`. |
-| `vecinos.py` | Para el aviso del cierre: lista hasta 6 publicaciones ajenas y recientes sobre Bitcoin (español o inglés, 300 vistas o más) a las que Samir puede dejar un comentario. Solo lee; no comenta ni publica. Uso: `python3 vecinos.py [minutos] [vistas]`. |
+| `vecinos.py` | Para el aviso del cierre: lista hasta 6 publicaciones ajenas sobre Bitcoin de las últimas 6 horas (solo en español, 40 vistas o más) a las que Samir puede dejar un comentario escrito por él. Solo lee; no comenta ni publica. Uso: `python3 vecinos.py [minutos] [vistas]`. |
 | `marca.py` | Identidad visual de las gráficas: papel, sello Sird07, tipografías, marcadores ▲ ◆ ▼ y una revisión que no deja guardar una imagen con textos encimados, cortados o en la esquina de la marca de agua de Square. |
 | `formatos.py` | Los 13 formatos de gráfica (F1 a F13) como funciones sobre `marca.py`: reciben la serie, el título, las fuentes y los datos del formato, leen `velas.json` (lo deja `datos.py`) y guardan `grafica.png` ya revisada. Dibujar los 13 tarda menos de 5 segundos. Si un texto no cabe, la función lo dice. |
 | `VOZ.md` | Guía de redacción de la voz Sird07. |
-| `pruebas/` | `prueba_control.py` (28 casos de `control.py`) y `prueba_formatos.py` (dibuja los 13 formatos con datos reales). No publican nada. |
+| `pruebas/` | `prueba_control.py` (30 casos de `control.py`), `prueba_formatos.py` (dibuja los 13 formatos con datos reales) y `prueba_salidas.py` (códigos de salida de `inicio.py` y `datos.py`, y la comparación del ticker). No publican nada. |
 | `fuentes/` | Bricolage Grotesque (instancias fijas, renombradas "Bricolage Sird07") e IBM Plex Mono, ambas con licencia SIL Open Font License 1.1 (textos en `fuentes/OFL-*.txt`). |
 | `vigia/vigia.py` y `.github/workflows/vigia.yml` | Vigía fuera de Claude: GitHub Actions lee el perfil público cada 30 minutos (de 19:25 a 06:55 UTC) y abre el issue "Franja perdida: <franja> <fecha>" si una franja lleva 80 minutos sin salir. No publica nada ni usa claves. |
 
@@ -29,6 +29,26 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 - Segunda fuente de precio: Coinbase, respaldo CoinGecko y, si la red del entorno las bloquea, el índice de precio de los futuros de Binance.
   El 20-dic-2026 la red bloqueaba `api.exchange.coinbase.com` y `api.coingecko.com`: sin ese tercer respaldo la compuerta 2 no se cumple
   y la tarea pide aprobación en vez de publicar.
+
+## Cambios del 22-dic-2026 (correcciones del análisis del 21-dic)
+- Códigos de salida. `inicio.py`: 0 con PARRILLA, RECUPERAR, REVISAR y SILENCIO; 3 con NO PUBLIQUES; cualquier otro código
+  significa que el script falló y no hay veredicto. `datos.py`: 0 si se puede seguir, 1 si Binance no respondió y 2 si dice
+  NO PUBLIQUES. Un comando encadenado con `&&` se detiene solo cuando no se debe publicar.
+- `datos.py --ticker [precio]` ya compara (compuerta 1 al publicar): el precio de ahora contra el de `datos.json`, o contra el
+  que se le pase, a ±0,5 % y en el mismo día UTC. Sin `datos.json` no da el visto bueno.
+- `datos.py` pide 1.000 velas semanales: con 500, la serie dejaba de empezar en 2017 desde marzo de 2027.
+- `inicio.py` (v6): `get()` reintenta 3 veces; las referencias de interacción pasan a 25 % de publicaciones con alguna
+  interacción y 1,5 interacciones por cada 1.000 vistas (cuentas de 0 a 100 seguidores en la muestra del 21-dic-2026, de 8.707
+  posts; antes 39 % y 4,6); y `alertas_hoy` cuenta las alertas del día (antes ninguna hora de corrida podía recibir la etiqueta
+  "alerta" y el tope de 3 alertas no se podía contar).
+- `vecinos.py` (v2): 6 horas, 40 vistas y solo español (campo `detectedLanguage` de Square). El aviso del cierre ya no lleva
+  comentarios redactados: lleva el enlace y un dato, y Samir escribe el comentario con sus palabras.
+- Invitación general del balance: "El lunes a las 00:00 UTC hago el balance de la semana con estos niveles. Si te interesa,
+  sígueme." El cierre semanal sale el domingo a las 19 h de Colombia, que en UTC ya es lunes. Cambia en `VOZ.md` y en `control.py`.
+- Pruebas: `pruebas/prueba_salidas.py` y dos casos más en `prueba_control.py`. Dos casos de `prueba_control.py` ("ejemplo +
+  invitación del pulso" e "invitación general repetida") dependen de las invitaciones de las 5 publicaciones reales más
+  recientes y pueden salir MAL sin que haya un error en `control.py`.
+- La tarea se llama ahora "Square Sird07 · radar y posts" (publica solo en español desde el 10-dic-2026).
 
 ## Estado de la tarea (20-dic-2026, 13:03 COL)
 - Commit que usa la tarea: `9f5e24f1548f35ffaf9959088b911d39cce74f74` (inicio v5, control v4, datos v1, formatos v1, vecinos v1, VOZ v2).
@@ -57,7 +77,7 @@ Las reglas están en `VOZ.md` y `control.py` las exige. El post declara en `hist
 - El gancho trae una cifra o un DESDE CUÁNDO.
 - Invitación a seguir: `inicio.py` deja en `memoria.json` quién la lleva hoy (`invitacion_toca`: el cierre y otras dos
   franjas, que rotan por día; el miércoles, la del artículo de las 21 h) y cuáles no repetir (`invitaciones_recientes`).
-- Pruebas: `pruebas/prueba_control.py` arma 28 casos (en una carpeta vacía: `cp ../*.py . && python3 inicio.py >/dev/null && python3 ../pruebas/prueba_control.py`); el ejemplo de `VOZ.md` debe pasar tal cual.
+- Pruebas: `pruebas/prueba_control.py` arma 30 casos (en una carpeta vacía: `cp ../*.py . && python3 inicio.py >/dev/null; python3 ../pruebas/prueba_control.py`); el ejemplo de `VOZ.md` debe pasar tal cual.
 
 Son criterio de redacción, no un resultado medido: en los posts de Sird07 las vistas no dependen de cuántas cifras llevan.
 Lo que sí salió de la muestra de 5.506 posts: hablarle al lector sube la interacción (59 % frente a 43 %).
@@ -79,7 +99,7 @@ Los `.py` quedan en la carpeta de trabajo; `fuentes/` y `VOZ.md` se leen desde `
    anterior, y el vigía con `VIGIA_AHORA=<fecha ISO en hora Colombia> python3 vigia/vigia.py --seco`.
 2. Haz commit y push.
 3. Cambia el commit en la línea del INICIO de las instrucciones de la tarea
-   "Square Sird07 · radar y posts ES/EN" y comprueba que el texto guardado en la tarea sea
+   "Square Sird07 · radar y posts" y comprueba que el texto guardado en la tarea sea
    idéntico al que probaste. Mientras no cambie ese commit, la tarea sigue con la versión anterior.
 
 No contienen claves ni datos privados: solo leen endpoints públicos de Binance. La clave

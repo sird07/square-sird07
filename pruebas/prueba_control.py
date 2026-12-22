@@ -1,5 +1,6 @@
 # Pruebas de control.py v4: el ejemplo de VOZ.md debe pasar y cada regla nueva debe fallar cuando se incumple.
-# Uso (en una carpeta vacía): cp ../*.py . && python3 inicio.py >/dev/null && python3 ../pruebas/prueba_control.py
+# Uso (en una carpeta vacía): cp ../*.py . && python3 inicio.py >/dev/null; python3 ../pruebas/prueba_control.py
+#   (con ';' y no '&&': inicio.py v6 sale con 3 cuando su veredicto es NO PUBLIQUES, y la prueba corre igual)
 # No publica nada: solo corre control.py sobre textos de ejemplo. Los casos del artículo usan el del 18-dic-2026 si sigue en memoria.json.
 import json, subprocess, re, sys, copy, os
 RAIZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -37,6 +38,8 @@ R.append(caso('no le toca y la lleva',post=ej+'\n\n'+INVP+TAGS,h=hI,m=mA,espera=
 R.append(caso('invitación de otra franja',post=ej+'\n\nCada día dejo la agenda de las próximas 24 horas en UTC. Si te sirve, sígueme.'+TAGS,h=hI,m=mB,espera='esa invitación es de la franja previa'))
 R.append(caso('invitación general repetida (está en las 5 anteriores)',post=ej+'\n\nCada día a las 00:00 UTC publico el mapa del día. Si te sirve, sígueme.'+TAGS,h=hI,m=mB,espera='repite la invitación'))
 R.append(caso('invitación general nueva',post=ej+'\n\nCada jueves a las 02:00 UTC publico un artículo sobre la mente del trader. Si te interesa, sígueme.'+TAGS,h=hI,m=mB))
+R.append(caso('invitación del balance con el día en UTC (lunes)',post=ej+'\n\nEl lunes a las 00:00 UTC hago el balance de la semana con estos niveles. Si te interesa, sígueme.'+TAGS,h=hI,m=mB))
+R.append(caso('invitación del balance con la frase anterior (domingo)',post=ej+'\n\nEl domingo hago el balance de la semana con estos niveles. Si te interesa, sígueme.'+TAGS,h=hI,m=mB,espera='copiada tal cual'))
 R.append(caso('sin sesgo en la respuesta',post=ej.replace('sesgo neutral. Dos','Dos')+TAGS,h=dict(H,respuesta='Dos frenos y un empujón no confirman piso.'),m=mA,espera='no dice "sesgo alcista"'))
 R.append(caso('sin al_lector',h={k:v for k,v in H.items() if k!='al_lector'},m=mA,espera='falta al_lector'))
 R.append(caso('al_lector que no está en el post',h=dict(H,al_lector='Si compraste ayer, hoy ganas 3 %.'),m=mA,espera='falta al_lector'))

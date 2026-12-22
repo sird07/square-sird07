@@ -1,12 +1,15 @@
-# datos.py - PASOS 1 y 2 de la tarea "Square Sird07": descargas, frescura, indicadores y temas (v1, 20-dic-2026)
+# datos.py - PASOS 1 y 2 de la tarea "Square Sird07": descargas, frescura, indicadores y temas (v2, 22-dic-2026)
 # Uso: python3 datos.py [ETH|SOL|XRP]
+#      python3 datos.py --ticker [precio del post]   -> compuerta 1 al publicar: compara el precio de ahora con el de
+#        datos.json (o con el que le pases) y con su día UTC. Sale con 0 si está a ±0,5 % y es el mismo día; con 2 si no.
 #   Escribe datos.json (valores con fuente y hora), velas.json (velas para las gráficas) e imprime el resumen.
-#   Solo lee datos públicos. No publica ni usa claves. Sale con error si Binance no responde o los datos no están frescos.
+#   Solo lee datos públicos. No publica ni usa claves. Códigos de salida: 0 = se puede seguir; 1 = Binance no respondió;
+#   2 = NO PUBLIQUES (falló la frescura, la segunda fuente, la segunda pasada o la comparación del ticker).
 #   Si lo corres dos veces (en el cierre), actualiza sus valores y conserva las claves que le hayas agregado a datos.json.
 # Qué calcula: precio, segunda fuente (compuerta 2), frescura (compuerta 1), variaciones, RSI14, MA50, MA200, media de
 #   200 semanas, ATR14, máximos y mínimos, volumen, rachas, ciclo, DESDE CUÁNDO, futuros, Fear & Greed y la elegibilidad
 #   de los temas que salen solo de datos (T2, T4, T5, T9, T10 d y T11). Todo se recalcula en una segunda pasada.
-import json, signal, subprocess, sys, time, statistics as st, datetime as dt
+import json, os, re, signal, subprocess, sys, time, statistics as st, datetime as dt
 try:
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)   # si cortan la salida (| head), termina sin error
 except Exception:
@@ -81,14 +84,38 @@ def desde(valores, fechas, mayor):   # última fecha anterior con un valor igual
 
 
 ahora = dt.datetime.now(UTC); hoy_col = ahora.astimezone(COL)
-if '--ticker' in sys.argv:   # comprobación rápida justo antes de publicar (compuerta 1)
-    t = get(B + 'ticker/price?symbol=BTCUSDT', 3, 5)
-    print('TICKER:', float(t['price']) if t else 'FALLA', '|', ahora.strftime('%Y-%m-%d %H:%M UTC')); sys.exit(0 if t else 1)
+if '--ticker' in sys.argv:   # compuerta 1 al publicar: el precio sigue a ±0,5 % del de la descarga y es el mismo día UTC
+    t = get(B + 'ticker/price?symbol=BTCUSDT', 3, 5); cuando = ahora.strftime('%Y-%m-%d %H:%M UTC')
+    if not t:
+        print('TICKER: FALLA |', cuando, '| Binance no respondió -> NO PUBLIQUES (compuerta 1).'); sys.exit(1)
+    px = float(t['price']); arg = sys.argv[sys.argv.index('--ticker') + 1:]; dj = None
+    for carpeta in ('.', os.path.dirname(os.path.abspath(__file__))):   # datos.json de esta corrida
+        try:
+            dj = json.load(open(os.path.join(carpeta, 'datos.json'), encoding='utf-8'))['precio']; ref = float(dj['valor']); dia_dj = str(dj['hora'])[:10]; break
+        except Exception:
+            dj = None
+    if dj is None:
+        print(f'TICKER: {px} | {cuando} | no encuentro datos.json con su precio y su hora en esta carpeta -> NO PUBLIQUES sin comparar (compuerta 1): corre datos.py aquí.'); sys.exit(2)
+    origen = 'datos.json'
+    if arg:   # el precio que cita el post, si no es el de datos.json: 88012.5, 88.012 o $88,012
+        s = arg[0].replace('$', '').replace(' ', '')
+        if re.fullmatch(r'\d{1,3}(\.\d{3})+(,\d+)?', s):
+            s = s.replace('.', '').replace(',', '.')
+        elif re.fullmatch(r'\d{1,3}(,\d{3})+(\.\d+)?', s):
+            s = s.replace(',', '')
+        try:
+            ref = float(s.replace(',', '.')); origen = 'argumento'
+        except ValueError:
+            print(f'TICKER: {px} | {cuando} | no entiendo el precio "{arg[0]}" (escríbelo así: 88012.5) -> NO PUBLIQUES sin comparar (compuerta 1).'); sys.exit(2)
+    dif = (px / ref - 1) * 100; mismo = dia_dj == ahora.strftime('%Y-%m-%d'); ok = abs(dif) <= 0.5 and mismo
+    print(f"TICKER: {px} | {cuando} | precio del post {ref} ({origen}; datos de {dj['hora']}) | diferencia {dif:+.2f} % | día UTC {'igual' if mismo else 'DISTINTO'} | COMPUERTA 1 al publicar: "
+          + ('OK' if ok else 'FALLA -> NO PUBLIQUES así: corre datos.py otra vez y actualiza las cifras del post y de la imagen antes de publicar.'))
+    sys.exit(0 if ok else 2)
 otra = sys.argv[1].upper() if len(sys.argv) > 1 and sys.argv[1].upper() in ('ETH', 'SOL', 'XRP') else None
 H0 = 1502928000000; D = 86400000
 pedidos = {
     '15m': B + 'klines?symbol=BTCUSDT&interval=15m&limit=200', '1h': B + 'klines?symbol=BTCUSDT&interval=1h&limit=500',
-    '4h': B + 'klines?symbol=BTCUSDT&interval=4h&limit=200', '1w': B + 'klines?symbol=BTCUSDT&interval=1w&limit=500',
+    '4h': B + 'klines?symbol=BTCUSDT&interval=4h&limit=200', '1w': B + 'klines?symbol=BTCUSDT&interval=1w&limit=1000',   # v2: 1.000 semanas (con 500, la serie dejaba de empezar en 2017 desde marzo de 2027)
     '1M': B + 'klines?symbol=BTCUSDT&interval=1M&limit=200', 'ticker': B + 'ticker/price?symbol=BTCUSDT',
     'paxg': B + 'klines?symbol=PAXGUSDT&interval=1d&limit=100', 'ethbtc': B + 'klines?symbol=ETHBTC&interval=1d&limit=100',
     'eth': B + 'klines?symbol=ETHUSDT&interval=1d&limit=100', 'sol': B + 'klines?symbol=SOLUSDT&interval=1d&limit=100',
@@ -451,4 +478,4 @@ if 'error' not in mi:
 for k, z in T.items():
     print(f"TEMA {k}: {'ELEGIBLE' if z.get('elegible') else 'no'} | " + str(z.get('error') or z.get('motivo') or ('; '.join(c['tipo'] for c in z.get('comportamientos', [])) or 'sin comportamientos') if k == 'T5' else z.get('error') or z.get('motivo') or 'siempre elegible: ángulos en datos.json'))
 if not fresco or not seg or dif2 > 0.5 or malos:
-    print('DATOS: NO PUBLIQUES sin resolver lo que falla arriba (compuertas 1 y 2 o segunda pasada).')
+    print('DATOS: NO PUBLIQUES sin resolver lo que falla arriba (compuertas 1 y 2 o segunda pasada).'); sys.exit(2)   # v2: sale con error

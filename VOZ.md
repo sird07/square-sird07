@@ -44,7 +44,7 @@ Sin euforia ni miedo: cifras primero, adjetivos después.
    - Previa (B1 y B2): "Cada día dejo la agenda de las próximas 24 horas en UTC. Si te sirve, sígueme."
    - Generales, para cualquier franja a la que le toque y siempre que su tema sea otro:
      "Cada día a las 00:00 UTC publico el mapa del día. Si te sirve, sígueme."
-     · "El domingo hago el balance de la semana con estos niveles. Si te interesa, sígueme."
+     · "El lunes a las 00:00 UTC hago el balance de la semana con estos niveles. Si te interesa, sígueme."
      · "Cada jueves a las 02:00 UTC publico un artículo sobre la mente del trader. Si te interesa, sígueme."
 
 ## Lo que la distingue
