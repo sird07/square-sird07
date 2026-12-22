@@ -32,7 +32,7 @@ caso('datos.py completo', r.stdout.startswith('DATOS') and r.returncode == (2 if
 D = json.load(open('datos.json', encoding='utf-8')); p = D['precio']['valor']
 for nombre, arg, espera in [('sin argumento (precio de datos.json)', [], 0), ('mismo precio', [str(p)], 0), ('precio con punto de miles', ['$' + f'{p:,.0f}'.replace(',', '.')], 0),
                             ('precio con coma de miles', [f'{p:,.2f}'], 0), ('a +0,3 %', [f'{p / 1.003:.2f}'], 0), ('a +2 %', [f'{p / 1.02:.2f}'], 2), ('a -2 %', [f'{p / 0.98:.2f}'], 2),
-                            ('precio ilegible', ['45K'], 2)]:
+                            ('precio ilegible', ['45K'], 2), ('precio cero', ['0'], 2)]:
     rc, l = corre('datos.py', '--ticker', *arg); caso('ticker ' + nombre, rc == espera, f'código {rc} (esperado {espera}) | {l[-150:]}')
 otro = json.loads(json.dumps(D)); otro['precio']['hora'] = '2020-01-01 00:00 UTC'; json.dump(otro, open('datos.json', 'w', encoding='utf-8'), ensure_ascii=False)
 rc, l = corre('datos.py', '--ticker'); caso('ticker con datos de otro día UTC', rc == 2 and 'DISTINTO' in l, f'código {rc} | {l[-150:]}')

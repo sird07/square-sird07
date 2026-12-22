@@ -33,9 +33,10 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 ## Cambios del 22-dic-2026 (correcciones del análisis del 21-dic)
 - Códigos de salida. `inicio.py`: 0 con PARRILLA, RECUPERAR, REVISAR y SILENCIO; 3 con NO PUBLIQUES; cualquier otro código
   significa que el script falló y no hay veredicto. `datos.py`: 0 si se puede seguir, 1 si Binance no respondió y 2 si dice
-  NO PUBLIQUES. Un comando encadenado con `&&` se detiene solo cuando no se debe publicar.
+  NO PUBLIQUES. El código frena un comando encadenado con `&&`, pero no reemplaza leer 'franjas de hoy' antes de publicar:
+  el 3 solo cubre una publicación de hace menos de 25 minutos o la franja ya publicada en su propia hora.
 - `datos.py --ticker [precio]` ya compara (compuerta 1 al publicar): el precio de ahora contra el de `datos.json`, o contra el
-  que se le pase, a ±0,5 % y en el mismo día UTC. Sin `datos.json` no da el visto bueno.
+  que se le pase, a ±0,5 % y en el mismo día UTC. Sin `datos.json` no da el visto bueno. Su OK es solo de BTC y de esa compuerta.
 - `datos.py` pide 1.000 velas semanales: con 500, la serie dejaba de empezar en 2017 desde marzo de 2027.
 - `inicio.py` (v6): `get()` reintenta 3 veces; las referencias de interacción pasan a 25 % de publicaciones con alguna
   interacción y 1,5 interacciones por cada 1.000 vistas (cuentas de 0 a 100 seguidores en la muestra del 21-dic-2026, de 8.707

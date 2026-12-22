@@ -91,13 +91,16 @@ if '--ticker' in sys.argv:   # compuerta 1 al publicar: el precio sigue a ±0,5 
     px = float(t['price']); arg = sys.argv[sys.argv.index('--ticker') + 1:]; dj = None
     for carpeta in ('.', os.path.dirname(os.path.abspath(__file__))):   # datos.json de esta corrida
         try:
-            dj = json.load(open(os.path.join(carpeta, 'datos.json'), encoding='utf-8'))['precio']; ref = float(dj['valor']); dia_dj = str(dj['hora'])[:10]; break
+            dj = json.load(open(os.path.join(carpeta, 'datos.json'), encoding='utf-8'))['precio']; ref = float(dj['valor']); dia_dj = str(dj['hora'])[:10]
+            if ref <= 0:
+                raise ValueError(ref)
+            break
         except Exception:
             dj = None
     if dj is None:
         print(f'TICKER: {px} | {cuando} | no encuentro datos.json con su precio y su hora en esta carpeta -> NO PUBLIQUES sin comparar (compuerta 1): corre datos.py aquí.'); sys.exit(2)
     origen = 'datos.json'
-    if arg:   # el precio que cita el post, si no es el de datos.json: 88012.5, 88.012 o $88,012
+    if arg:   # el precio que cita el post, si no es el de datos.json: 88012.5 o 88.012 (sin el signo $)
         s = arg[0].replace('$', '').replace(' ', '')
         if re.fullmatch(r'\d{1,3}(\.\d{3})+(,\d+)?', s):
             s = s.replace('.', '').replace(',', '.')
@@ -105,11 +108,13 @@ if '--ticker' in sys.argv:   # compuerta 1 al publicar: el precio sigue a ±0,5 
             s = s.replace(',', '')
         try:
             ref = float(s.replace(',', '.')); origen = 'argumento'
+            if ref <= 0:
+                raise ValueError(s)
         except ValueError:
             print(f'TICKER: {px} | {cuando} | no entiendo el precio "{arg[0]}" (escríbelo así: 88012.5) -> NO PUBLIQUES sin comparar (compuerta 1).'); sys.exit(2)
     dif = (px / ref - 1) * 100; mismo = dia_dj == ahora.strftime('%Y-%m-%d'); ok = abs(dif) <= 0.5 and mismo
     print(f"TICKER: {px} | {cuando} | precio del post {ref} ({origen}; datos de {dj['hora']}) | diferencia {dif:+.2f} % | día UTC {'igual' if mismo else 'DISTINTO'} | COMPUERTA 1 al publicar: "
-          + ('OK' if ok else 'FALLA -> NO PUBLIQUES así: corre datos.py otra vez y actualiza las cifras del post y de la imagen antes de publicar.'))
+          + ('OK (solo de BTC y solo de esta compuerta)' if ok else 'FALLA -> NO PUBLIQUES: esta compuerta falló (el precio se movió más de 0,5 % desde la descarga o los datos son de otro día UTC).'))
     sys.exit(0 if ok else 2)
 otra = sys.argv[1].upper() if len(sys.argv) > 1 and sys.argv[1].upper() in ('ETH', 'SOL', 'XRP') else None
 H0 = 1502928000000; D = 86400000
