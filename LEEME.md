@@ -51,6 +51,30 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
   recientes y pueden salir MAL sin que haya un error en `control.py`.
 - La tarea se llama ahora "Square Sird07 · radar y posts" (publica solo en español desde el 10-dic-2026).
 
+## Cambio del 23-dic-2026 (UTC): `inicio.py` v7 conserva su código si le recortan la salida
+- Qué pasaba: en las corridas del 22-dic de las 12:45 y las 18:45 (hora Colombia), la comprobación de duplicados se hizo con
+  `python3 inicio.py | head -3`. `head` cerró la tubería al leer la tercera línea, `inicio.py` falló al seguir imprimiendo
+  (tubería rota) y salió con código 1, aunque `memoria.json` y el veredicto estaban bien. La corrida lo notó y repitió la
+  comprobación completa: no hubo riesgo, pero costó un paso de más en cada publicación.
+- Qué cambia: si quien lee corta la salida después de la línea del VEREDICTO, `inicio.py` descarta lo que falte por imprimir
+  y sale con el código del veredicto (0, o 3 con NO PUBLIQUES). Con la salida completa no cambia nada: mismo texto, mismo
+  `memoria.json` y mismos códigos que la v6 (comparado en 16 horas simuladas, con los cinco veredictos).
+- Si la salida se cierra antes de que salga la línea del VEREDICTO (`| true`, `| head -0`), nadie leyó el veredicto y
+  sigue sin haber código 0: sale con 1 y un aviso de una línea (antes, con 1 o 120 y un error de tubería rota). Con
+  NO PUBLIQUES ahora conserva su 3 (antes, 1 o 120).
+- Qué sigue igual: si Square no responde, el script falla con código 1. Y el código 0 no reemplaza la lectura del
+  veredicto y de 'franjas de hoy'.
+- `memoria.json` se cierra ahora de forma explícita antes de imprimir. Antes, si el disco se llenaba al final de la
+  escritura, el script daba el veredicto con el archivo incompleto; ahora falla con código 1 y sin veredicto.
+- Dato del entorno: el contenedor de estas sesiones trae `PYTHONUNBUFFERED=1` (Python escribe sin búfer; comprobado en una
+  sesión de trabajo, no dentro de una corrida de la tarea). En ese modo la v6 falló 15 de 15 veces con `| head -3` cuando el
+  veredicto traía el detalle (PARRILLA, RECUPERAR o REVISAR), y ninguna con búfer. Para reproducirlo: `python3 -u inicio.py | head -3`.
+- `datos.py` no cambia. Imprime poco y de una vez, así que con `| head` suele conservar su código (16 de 16 en una serie
+  de prueba y 36 de 40 en otra), pero no está garantizado: en las otras 4, y siempre que nadie lee su salida, termina con
+  código 141 (señal SIGPIPE) y sin mensaje. En las corridas revisadas la tarea lo corrió directo o hacia un archivo, nunca con `| head`.
+- Pruebas: `pruebas/prueba_salidas.py` suma 26 casos (una hora con NO PUBLIQUES forzado y la salida recortada tras 0, 1 y 3
+  líneas, sin búfer y con búfer); pasa 49 de 49.
+
 ## Estado de la tarea (20-dic-2026, 13:03 COL)
 - Commit que usa la tarea: `9f5e24f1548f35ffaf9959088b911d39cce74f74` (inicio v5, control v4, datos v1, formatos v1, vecinos v1, VOZ v2).
 - Prompt: 63.132 bytes (límite 65.536). El anterior a este, de 62.204 bytes, usaba el commit `6689d43`.

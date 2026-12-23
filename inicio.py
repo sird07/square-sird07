@@ -1,4 +1,4 @@
-# inicio.py - portero y memoria de la tarea "Square Sird07" (v6, 22-dic-2026)
+# inicio.py - portero y memoria de la tarea "Square Sird07" (v7, 23-dic-2026 UTC)
 # Uso: python3 inicio.py   -> escribe memoria.json e imprime el VEREDICTO.
 #      SQUARE_AHORA=2026-12-21T12:45 python3 inicio.py   -> simula esa hora de Colombia (solo para pruebas).
 # v2: suma likes, comentarios, citas y compartidos; interaccion por 1.000 vistas;
@@ -13,6 +13,10 @@
 # v6: get() reintenta (3 intentos); referencias de interaccion de cuentas de 0 a 100 seguidores (25 % y 1,5 por 1.000);
 #     alertas_hoy (el tope de alertas del prompt ya se puede contar); y codigo de salida 3 cuando el veredicto es
 #     NO PUBLIQUES (0 en los demas veredictos; otro codigo = el script fallo y no hay veredicto).
+# v7: si quien lee corta la salida despues de la linea del VEREDICTO (python3 inicio.py | head -3), el codigo de salida
+#     sigue siendo el del veredicto (antes salia con 1 y un error de tuberia rota, aunque memoria.json y el veredicto
+#     estuvieran bien). Si la salida se cierra antes de que salga esa linea, nadie leyo el veredicto: sale con 1
+#     (con 3 si era NO PUBLIQUES). memoria.json se cierra antes de imprimir: si no se pudo escribir, el script falla.
 import json, os, re, subprocess, sys, time, datetime as dt
 from zoneinfo import ZoneInfo
 B=ZoneInfo('America/Bogota'); U='https://www.binance.com/bapi/composite/'
@@ -100,12 +104,26 @@ pp=[q for q in pubs if q['franja']!='encuesta' and q['tipo']=='post']
 ult=dict(banda=pp[0]['banda'],etiqueta=pp[0]['etiqueta'],hora_col=pp[0]['hora_col']) if pp else {}
 va=[f"{q['hora_col'][5:16]} {q['franja']} {q['verificacion']} {q['enlace']}" for q in pubs if q['dias_atras']<=1 and str(q['verificacion'] or '').upper() in ('UNSURE','FAIL','FAILED','REJECT','REJECTED')]
 m=dict(leido_col=now.isoformat(timespec='minutes'),veredicto=V,precio=al,titulares=nt,seguidores=u.get('totalFollowerCount'),publicaciones_hoy=len(hoy),franjas_hoy=fh,alertas_hoy=ah,minutos_desde_la_ultima=ul,interaccion_hoy=tasa([q for q in hoy if q['franja']!='encuesta']),invitaciones_hoy=[q['franja'] for q in hoy if q['invitacion']],invitacion_toca=toca,invitaciones_recientes=rec,bandas_hoy=[q['banda'] for q in hoy if q['franja']!='encuesta' and q['tipo']=='post'],ultima=ult,alerta_verificacion=va,aprendizaje=ap,publicaciones=pubs)
-json.dump(m,open('memoria.json','w'),ensure_ascii=False,indent=1)
-print('VEREDICTO:',V,'| hora',now.strftime('%H:%M'),'| franjas de hoy',fh,'| precio:',al or 'sin disparador','| titulares:',nt or 'ninguno','| alertas de hoy:',ah)
-if V[0] in 'PR':
-    print('v='+dt.datetime.now(dt.timezone.utc).strftime('%H%M'),'| seguidores',m['seguidores'],'| ultima hace',ul,'min')
-    print('posts con alguna interaccion en 7 dias:',ap['pct_con_interaccion_7d'],f'% (referencia {REF_PCT} %) | interaccion por 1.000 vistas: hoy',m['interaccion_hoy'],'| 7 dias',ap['interaccion_7d'],'| meta',ap['meta_interaccion'],'| invitaciones hoy',m['invitaciones_hoy'],'| invitacion: hoy toca en',toca,'| recientes (no repetir)',rec,'| ultima: banda',ult.get('banda'),'etiqueta',ult.get('etiqueta'),'| bandas hoy',m['bandas_hoy'])
-    if va: print('ALERTA DE VERIFICACION (Square marco como dudoso):',' || '.join(va))
-    print('aprendizaje',json.dumps(ap,ensure_ascii=False))
-    for q in pubs: print(q['hora_col'][5:16],q['tipo'][:4],q['franja'][:7].ljust(7),str(q['vistas']).rjust(6),'| L',q['likes'],'C',q['comentarios'],'I',q['interaccion_1000'],'|',q['banda'],q['etiqueta'] or '-','|',q['primera_linea'][:80],'|',' '.join(q['hashtags']),'| enlazados',q['enlazados'],q['verificacion'] or '',('| encuesta '+str(q['encuesta']['votos'])+' votos') if q['encuesta'] else '')
+with open('memoria.json','w') as arch: json.dump(m,arch,ensure_ascii=False,indent=1)  # v7: cierre explicito: si el disco se llena, falla aqui y no hay veredicto
+dicho=False  # v7: pasa a True cuando la linea del VEREDICTO ya salio completa
+try:  # v7: memoria.json ya esta escrito y cerrado; si quien lee corta la salida despues del VEREDICTO (| head -3), lo que falte por imprimir se descarta
+    print('VEREDICTO:',V,'| hora',now.strftime('%H:%M'),'| franjas de hoy',fh,'| precio:',al or 'sin disparador','| titulares:',nt or 'ninguno','| alertas de hoy:',ah)
+    if sys.stdout is not None: sys.stdout.flush()
+    dicho=True
+    if V[0] in 'PR':
+        print('v='+dt.datetime.now(dt.timezone.utc).strftime('%H%M'),'| seguidores',m['seguidores'],'| ultima hace',ul,'min')
+        print('posts con alguna interaccion en 7 dias:',ap['pct_con_interaccion_7d'],f'% (referencia {REF_PCT} %) | interaccion por 1.000 vistas: hoy',m['interaccion_hoy'],'| 7 dias',ap['interaccion_7d'],'| meta',ap['meta_interaccion'],'| invitaciones hoy',m['invitaciones_hoy'],'| invitacion: hoy toca en',toca,'| recientes (no repetir)',rec,'| ultima: banda',ult.get('banda'),'etiqueta',ult.get('etiqueta'),'| bandas hoy',m['bandas_hoy'])
+        if va: print('ALERTA DE VERIFICACION (Square marco como dudoso):',' || '.join(va))
+        print('aprendizaje',json.dumps(ap,ensure_ascii=False))
+        for q in pubs: print(q['hora_col'][5:16],q['tipo'][:4],q['franja'][:7].ljust(7),str(q['vistas']).rjust(6),'| L',q['likes'],'C',q['comentarios'],'I',q['interaccion_1000'],'|',q['banda'],q['etiqueta'] or '-','|',q['primera_linea'][:80],'|',' '.join(q['hashtags']),'| enlazados',q['enlazados'],q['verificacion'] or '',('| encuesta '+str(q['encuesta']['votos'])+' votos') if q['encuesta'] else '')
+    if sys.stdout is not None: sys.stdout.flush()
+except BrokenPipeError:
+    def a_nulo(s):  # lo que falte por escribir va a /dev/null, para que el vaciado final de Python no falle ni cambie el codigo de salida
+        try: os.dup2(os.open(os.devnull,os.O_WRONLY),s.fileno())
+        except Exception: pass
+    a_nulo(sys.stdout)
+    if not dicho and not V.startswith('NO PUBLIQUES'):  # la salida se cerro antes del VEREDICTO: nadie lo leyo, asi que no hay codigo 0
+        try: print('inicio.py: la salida se cerro antes de la linea del VEREDICTO; sale con codigo 1 (corre de nuevo y lee la primera linea)',file=sys.stderr); sys.stderr.flush()
+        except Exception: a_nulo(sys.stderr)
+        sys.exit(1)
 sys.exit(3 if V.startswith('NO PUBLIQUES') else 0)  # v6: 3 = no publicar (duplicado o franja ya publicada); no es una falla del script
