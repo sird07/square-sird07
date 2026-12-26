@@ -1,9 +1,11 @@
-# Dibuja los 13 formatos con datos reales para revisar que todos pasan la revisión de marca.py.
+# Dibuja los 13 formatos con datos reales para revisar que todos pasan la revisión de marca.py. F11 va en sus dos modos
+# (f11.png, cantidades; f11p.png, proporciones), y además mide sus barras en la imagen guardada.
 # Uso (en una carpeta vacía): cp ../*.py . && ln -s .. scripts && python3 datos.py >/dev/null && python3 ../pruebas/prueba_formatos.py
-# No publica nada. Deja f1.png ... f13.png en la carpeta de trabajo. Los textos son de ejemplo.
+# No publica nada. Deja f1.png ... f13.png en la carpeta de trabajo. Los textos son de ejemplo. Sale con 1 si algo falla.
 import json, os, sys, time
 sys.path.insert(0, os.getcwd())   # los scripts están en la carpeta de trabajo
 import formatos as F, marca as M
+from PIL import Image
 d = json.load(open('datos.json')); p = d['precio']['valor']; I = d['indicadores']; T = d['temas']; mi = d['miedo_y_codicia']
 t5 = T['T5']; v = json.load(open('velas.json'))['1h']
 a = [c for c in t5['comportamientos'] if c['tipo'].startswith('a)')]; fr = a[0]['franja'] if a else None
@@ -22,6 +24,7 @@ casos = {
  'f9': lambda: F.f9("BTC VS", "Bitcoin against ether, 30 days", "Source: Binance, daily closes (BTCUSDT, ETHUSDT).", otra="eth", nombre="ETH", dias=30, ruta='f9.png'),
  'f10': lambda: F.f10("CALENDAR", "Bitcoin, month by month", B + " Monthly candles since 2017.", ruta='f10.png'),
  'f11': lambda: F.f11("LEVERAGE", "Who paid for this move", "Sources: CoinGlass; Binance BTCUSDT.", "$192M", "in shorts liquidated in 24 hours", [("Shorts", 192, "$192M"), ("Longs", 32, "$32M")], ["Mon 13:30 UTC: US retail sales", "Wed 19:00 UTC: Fed minutes", "Fri 08:00 UTC: options expiry"], ruta='f11.png'),
+ 'f11p': lambda: F.f11("BTC VS", "When gold drops hard, bitcoin drops too", "Source: Binance, daily closes (BTCUSDT, PAXGUSDT).", "16 of 18", "days gold fell 1% or more", [("Both down", (16, 18), "16 of 18"), ("Closed above", (72, 100), "72%")], ["Mon 13:30 UTC: US retail sales", "Wed 19:00 UTC: Fed minutes"], ruta='f11p.png', proporcion=True),
  'f12': lambda: F.f12("DAILY CHECK", "The ceiling and the floor of the day", B + " 1-hour candles. Scenarios: own analysis.", t5['techo_hoy'], t5['piso_hoy'], t5['siguiente_techo'], t5['siguiente_piso'], franja=fr, toques=ms, ruta='f12.png'),
  'f13': lambda: F.f13("BIG PICTURE", "This bear market vs 2018 and 2022", B + " Daily closes since Aug 2017.", ruta='f13.png'),
 }
@@ -34,3 +37,37 @@ for n, f in casos.items():
     except Exception as e:
         print(n, 'ERROR', repr(e)[:200])
 print('FORMATOS:', ok, 'de', len(casos), 'pasan la revisión de marca.py')
+
+
+def largo(png, fila, color):   # píxeles de ese color en el centro de la barra: la pista completa va de x = 860 a 1536 (676 px)
+    rgb = tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
+    with Image.open(png) as im:
+        im = im.convert('RGB'); return sum(im.getpixel((x, 347 + 96 * fila)) == rgb for x in range(850, 1546))
+
+
+def rechaza(valor):   # con proporcion=True, un valor que no es (parte, total) no se dibuja
+    try: F.f11("NEWS", "Test", B, "72%", "test", [("A", valor, "72%"), ("B", (1, 2), "1 of 2")], ["Test"], ruta='no.png', proporcion=True)
+    except AssertionError as e: return '(parte, total)' in str(e) and not os.path.exists('no.png')
+    except Exception: pass
+    return False
+
+
+mide = [   # (qué, imagen, barra, color, píxeles esperados)
+ ('cantidades: la mayor ($192M) llena el ancho', 'f11.png', 0, M.AZUL, 676),
+ ('cantidades: la otra ($32M) se mide contra ella', 'f11.png', 1, M.NEUTRO, 676 * 32 / 192),
+ ('cantidades: sin pista', 'f11.png', 1, M.REGLA, 0),
+ ('proporciones: 16 de 18', 'f11p.png', 0, M.AZUL, 676 * 16 / 18),
+ ('proporciones: el resto de la pista de 16 de 18', 'f11p.png', 0, M.REGLA, 676 * 2 / 18),
+ ('proporciones: 72 %', 'f11p.png', 1, M.TINTA2, 676 * 0.72),
+ ('proporciones: el resto de la pista de 72 %', 'f11p.png', 1, M.REGLA, 676 * 0.28),
+]
+f11 = []
+for que, png, fila, color, espera in mide:
+    n = largo(png, fila, color) if os.path.exists(png) else -99
+    f11.append(abs(n - espera) <= 1)
+    if not f11[-1]: print('F11 MAL', que, '| mide', n, 'px y debía medir', round(espera))
+for v in ((18, 16), (1, 0), (-1, 10), 72, 0.72):
+    f11.append(rechaza(v))
+    if not f11[-1]: print('F11 MAL: con proporcion=True dejó pasar el valor', v)
+print('F11:', sum(f11), 'de', len(f11), 'comprobaciones de las barras')
+sys.exit(0 if ok == len(casos) and all(f11) else 1)

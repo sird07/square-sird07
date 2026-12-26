@@ -1,4 +1,4 @@
-"""formatos.py: los formatos F1 a F13 de las gráficas de Sird07, sobre marca.py (v1, 20-dic-2026).
+"""formatos.py: los formatos F1 a F13 de las gráficas de Sird07, sobre marca.py (v2, 26-dic-2026).
 
 Cada función arma la imagen completa (cabecera, contenido y pie) y la guarda con M.guardar, que no deja
 pasar textos encimados, cortados o en la esquina de Square. Lee las velas de velas.json (lo deja datos.py).
@@ -273,20 +273,31 @@ def f6(serie, titulo, fuentes, precio, maximo, media200, semanas=190, fecha=None
 
 
 # ------------------------------------------------------------------ F11
-def f11(serie, titulo, fuentes, cifra, rotulo, barras, hitos, mini=None, rotulo_mini=None, fecha=None, ruta="grafica.png"):
+def f11(serie, titulo, fuentes, cifra, rotulo, barras, hitos, mini=None, rotulo_mini=None, fecha=None, ruta="grafica.png", proporcion=False):
     """F11 DATO CLAVE (historias que no son de precio). cifra: "$192M"; rotulo: qué es, en 5 palabras;
     barras: 2 tuplas (nombre, valor numérico, texto del valor) para comparar; hitos: 2 o 3 frases con fecha (WHAT TO WATCH);
-    mini: lista de números para la minigráfica (por defecto, el precio de 7 días) y rotulo_mini: su nombre."""
+    mini: lista de números para la minigráfica (por defecto, el precio de 7 días) y rotulo_mini: su nombre.
+    Las barras tienen dos modos:
+    - CANTIDADES (por defecto): la mayor llena el ancho y la otra se mide contra ella. Para $125M frente a $18M.
+    - PROPORCIONES (proporcion=True): cada barra se llena sobre una pista visible, que es el 100 %. Úsalo siempre que el valor sea
+      una parte de un total ("16 of 18", "72%"); en el otro modo, 16 de 18 se vería como 100 %. El valor va como (parte, total):
+      barras=[("Gold down days", (16, 18), "16 of 18"), ("Gold up days", (6, 12), "6 of 12")], proporcion=True; 72 % es (72, 100)."""
     assert len(barras) == 2 and 1 <= len(hitos) <= 3, "F11: 2 barras y de 1 a 3 hitos"
+    assert not proporcion or all(isinstance(v, (tuple, list)) and len(v) == 2 and 0 <= v[0] <= v[1] and v[1] > 0 for _, v, _ in barras), \
+        "F11 con proporcion=True: el valor de cada barra es (parte, total), con 0 <= parte <= total. Ejemplos: (16, 18); 72 % es (72, 100)"
     fig = M.lienzo(serie, fecha or ahora_utc(), titulo, fuentes)
     _t(fig, 58, 440, cifra, "cifra", ancho=700, minimo=0.62)
     _t(fig, 64, 506, rotulo, "texto_b", ancho=700)
-    vmax = max(abs(b[1]) for b in barras) or 1
+    vmax = 1 if proporcion else max(abs(b[1]) for b in barras) or 1
     for i, (nombre, valor, txt) in enumerate(barras):
         y = 318 + i * 96
         _t(fig, 860, y, nombre.upper(), "etiqueta", ancho=440, color=M.TINTA2)
         _t(fig, 1536, y, txt, "etiqueta", ha="right")
-        M.caja(fig, 860, y + 16, 860 + max(8, 676 * abs(valor) / vmax), y + 42, color=M.AZUL if i == 0 else M.NEUTRO, z=2)
+        if proporcion:
+            M.caja(fig, 860, y + 16, 1536, y + 42, color=M.REGLA, z=1)   # la pista, el 100 %: en REGLA, que se nota más que NEUTRO en un celular
+            M.caja(fig, 860, y + 16, 860 + 676 * valor[0] / valor[1], y + 42, color=M.AZUL if i == 0 else M.TINTA2, z=2)
+        else:
+            M.caja(fig, 860, y + 16, 860 + max(8, 676 * abs(valor) / vmax), y + 42, color=M.AZUL if i == 0 else M.NEUTRO, z=2)
     if mini is None:
         mini = [z[4] for z in velas("1h")[-168:]]
         rotulo_mini = rotulo_mini or "BTC, 7 DAYS"

@@ -13,9 +13,9 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 | `control.py` | Control del texto antes de publicar: políticas de Square, voz Sird07 (v2: tope de cifras, frase al lector, sesgo, lente y gancho), hashtags, monedas, invitación a seguir por turno, variedad de largo y etiqueta, y marcador. Uso: `python3 control.py post` o `python3 control.py articulo`. |
 | `vecinos.py` | Para el aviso del cierre: lista hasta 6 publicaciones ajenas sobre Bitcoin de las últimas 6 horas (solo en español, 40 vistas o más) a las que Samir puede dejar un comentario escrito por él. Solo lee; no comenta ni publica. Uso: `python3 vecinos.py [minutos] [vistas]`. |
 | `marca.py` | Identidad visual de las gráficas: papel, sello Sird07, tipografías, marcadores ▲ ◆ ▼ y una revisión que no deja guardar una imagen con textos encimados, cortados o en la esquina de la marca de agua de Square. |
-| `formatos.py` | Los 13 formatos de gráfica (F1 a F13) como funciones sobre `marca.py`: reciben la serie, el título, las fuentes y los datos del formato, leen `velas.json` (lo deja `datos.py`) y guardan `grafica.png` ya revisada. Dibujar los 13 tarda menos de 5 segundos. Si un texto no cabe, la función lo dice. |
+| `formatos.py` | Los 13 formatos de gráfica (F1 a F13) como funciones sobre `marca.py`: reciben la serie, el título, las fuentes y los datos del formato, leen `velas.json` (lo deja `datos.py`) y guardan `grafica.png` ya revisada. F11 compara cantidades o, con `proporcion=True`, partes de un total. Dibujar los 13 tarda menos de 5 segundos. Si un texto no cabe, la función lo dice. |
 | `VOZ.md` | Guía de redacción de la voz Sird07. |
-| `pruebas/` | `prueba_control.py` (30 casos de `control.py`), `prueba_formatos.py` (dibuja los 13 formatos con datos reales) y `prueba_salidas.py` (códigos de salida de `inicio.py` y `datos.py`, y la comparación del ticker). No publican nada. |
+| `pruebas/` | `prueba_control.py` (30 casos de `control.py`), `prueba_formatos.py` (dibuja los 13 formatos con datos reales, F11 en sus dos modos, y mide sus barras) y `prueba_salidas.py` (códigos de salida de `inicio.py` y `datos.py`, y la comparación del ticker). No publican nada. |
 | `fuentes/` | Bricolage Grotesque (instancias fijas, renombradas "Bricolage Sird07") e IBM Plex Mono, ambas con licencia SIL Open Font License 1.1 (textos en `fuentes/OFL-*.txt`). |
 | `vigia/vigia.py` y `.github/workflows/vigia.yml` | Vigía fuera de Claude: GitHub Actions lee el perfil público cada 30 minutos (de 19:25 a 06:55 UTC) y abre el issue "Franja perdida: <franja> <fecha>" si una franja lleva 80 minutos sin salir. No publica nada ni usa claves. |
 
@@ -75,6 +75,23 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 - Pruebas: `pruebas/prueba_salidas.py` suma 26 casos (una hora con NO PUBLIQUES forzado y la salida recortada tras 0, 1 y 3
   líneas, sin búfer y con búfer); pasa 49 de 49.
 
+## Cambio del 26-dic-2026: F11 tiene un modo para proporciones (`formatos.py` v2)
+- Qué pasaba: el largo de cada barra es 676 px × |valor| / máximo, así que la mayor siempre llena el ancho. Con cantidades está
+  bien ($125 millones frente a $18 millones); con proporciones engañaba: 16 de 18 y 72 % se veían como 100 %.
+- Qué cambia: con `proporcion=True` cada barra va sobre una pista visible, que es el 100 %, y el valor se da como `(parte, total)`:
+  `barras=[("Both down", (16, 18), "16 of 18"), ("Both up", (6, 12), "6 of 12")], proporcion=True`. Un 72 % es `(72, 100)`.
+  Si el valor llega suelto (72 o 0.72), o la parte pasa del total, la función se detiene y lo dice.
+- Cuándo va: cuando las barras son partes de un total (un porcentaje, "16 of 18"). Para montos sigue el modo de siempre.
+- Qué sigue igual: sin `proporcion=True` la imagen es la misma, píxel a píxel (6 imágenes, de Square y de X, comparadas en
+  6 versiones de matplotlib, de la 3.9.4 a la 3.11.2).
+- Pruebas: `pruebas/prueba_formatos.py` dibuja F11 en los dos modos, mide las barras en píxeles y le da valores malos. Ahora
+  sale con 1 si algo falla.
+- Falla conocida, anterior a este cambio y sin corregir: en un Mac, ninguna de esas 6 versiones de matplotlib pasa los 14 dibujos.
+  Con la 3.11 no pasa F6 ("ALL-TIME HIGH" queda pegado al borde) y con la 3.9 y la 3.10 no pasa F11 con una cifra grande como
+  `$192M` (queda a menos de 5 px de la línea de abajo). En la nube no se ha comprobado: allá la tarea instala matplotlib con
+  `pip`, sin fijar la versión.
+- Los cambios del mismo día en `x/` están en `x/LEEME.md`.
+
 ## Estado de la tarea (20-dic-2026, 13:03 COL)
 - Commit que usa la tarea: `9f5e24f1548f35ffaf9959088b911d39cce74f74` (inicio v5, control v4, datos v1, formatos v1, vecinos v1, VOZ v2).
 - Prompt: 63.132 bytes (límite 65.536). El anterior a este, de 62.204 bytes, usaba el commit `6689d43`.
@@ -118,7 +135,7 @@ Los `.py` quedan en la carpeta de trabajo; `fuentes/` y `VOZ.md` se leen desde `
 
 ## Para cambiar algo (también desde un chat nuevo)
 1. Edita y prueba aquí: `datos.py` contra las referencias de ciclo del prompt (2018: -83 % en 364 días; 2022: -77 % en 378; actual: máximo de cierre 124.658,54 el 6-oct-2025)
-   y contra un cálculo aparte de sus indicadores, `formatos.py` con `pruebas/prueba_formatos.py` (los 13 deben pasar; mira las imágenes), `control.py` con posts de ejemplo, `marca.py` con `M.guardar()`
+   y contra un cálculo aparte de sus indicadores, `formatos.py` con `pruebas/prueba_formatos.py` (los 14 dibujos y las 12 comprobaciones de F11 deben pasar, salvo la falla anotada en el cambio del 26-dic; mira las imágenes), `control.py` con posts de ejemplo, `marca.py` con `M.guardar()`
    (debe decir OK), `marcador.py` con `MARCADOR_AHORA=<fecha ISO en UTC>`, `inicio.py`
    con `SQUARE_AHORA=<fecha ISO en hora Colombia>` y comparando su `memoria.json` con la versión
    anterior, y el vigía con `VIGIA_AHORA=<fecha ISO en hora Colombia> python3 vigia/vigia.py --seco`.
