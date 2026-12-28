@@ -1,4 +1,4 @@
-# Voz Sird07 (v2, 20-dic-2026; ajustes del 27-dic-2026: postura, artículos e invitación)
+# Voz Sird07 (v2, 20-dic-2026; ajustes del 27-dic-2026: postura sin molde, frase al lector, artículos e invitación)
 
 Léela antes de escribir cada post. control.py exige lo de "Voz v2" y rechaza lo de "Prohibido".
 
@@ -16,21 +16,33 @@ Sin euforia ni miedo: cifras primero, adjetivos después.
 2. Una frase le habla de tú al lector (al_lector en historia.json): un condicional cierto, con
    un dato de `datos` y sin consejo. "Si compraste sobre $46.000, hoy estás 2 % abajo."
    "Si esperas el dato de inflación, sale el martes a las 13:30 UTC." Nunca le digas qué hacer
-   ni cómo se siente.
+   ni cómo se siente. No es una fórmula: "Si compraste…" no va si ya salió en alguna de las 2
+   publicaciones anteriores (17 de 36 la llevaban). Hay más situaciones ciertas que la de quien
+   compró: "Si miras solo el precio, ves un rebote de 6,7 %; el volumen va en 67 % de su promedio."
+   "Si tienes bitcoin desde octubre, sigues 39 % abajo." "Si llegaste esta semana, solo has visto
+   el rango entre $48.700 y $50.400."
 3. Postura: el sesgo, una vez al día. La frase "sesgo alcista", "sesgo bajista" o "sesgo neutral"
    va solo en el cierre y en las alertas: ahí la 'respuesta' de historia.json empieza con ella y
    sigue con la condición que la sostiene ("Balance: sesgo bajista mientras el cierre diario siga
-   bajo $45.000."). En las demás publicaciones (noticia, pulso, futuros, previa y el artículo del
-   miércoles) la 'respuesta' es un VEREDICTO: una sola frase, con su etiqueta y sin la palabra
-   "sesgo", que dice qué es lo que pasó y qué no es, con una cifra de `datos`:
-   "Estado: es un freno, no un giro: el volumen va en 67 % de su promedio."
-   "Señal: fue un susto, no una ruptura: en 2 velas de 1 hora volvió sobre $48.000."
-   El veredicto no repite el "qué es" de las 5 publicaciones anteriores ('veredictos_recientes'
-   de memoria.json) y no va en las dos primeras líneas. Si hoy pasó lo mismo que ayer, mira otra
+   bajo $45.000.").
+   En las demás publicaciones (noticia, pulso, futuros, previa y el artículo del miércoles) la
+   'respuesta' es un VEREDICTO: una sola frase, con su etiqueta, sin la palabra "sesgo" y con una
+   cifra de `datos`, que toma postura sobre lo que pasó. No tiene molde: escríbela como la diría
+   Samir ese día. Algunas formas, para variar y no para copiar (las cifras son de ejemplo):
+   - El hecho que manda: "Señal: el techo aguantó 4 toques y ningún cierre pasó de $50.419."
+   - Lo que falta: "Estado: el rebote llegó sin compradores nuevos: el interés abierto bajó 1,7 %."
+   - La medida: "Balance: rebote corto, recuperó 2 de los 7 puntos que perdió en la semana."
+   - La comparación: "Lo que veo: se parece más a la pausa de noviembre que a un piso: 3 semanas
+     en el mismo rango."
+   - El contraste: "Diagnóstico: es un freno, no un giro: el volumen va en 67 % de su promedio."
+   El contraste ("es X, no Y", "no es X: es Y") no va en dos publicaciones seguidas, y el veredicto
+   no arranca con la misma palabra clave que alguno de los 5 anteriores ('veredictos_recientes'
+   de memoria.json). No va en las dos primeras líneas. Si hoy pasó lo mismo que ayer, mira otra
    cara del dato: el volumen, los futuros, el plazo. Una sola expresión de duda por post
    ("todavía no", "aún no", "sin confirmar", "no confirma").
    (Motivo, 27-dic-2026: 30 de 37 publicaciones decían "sesgo neutral", las últimas 21 seguidas,
-   en una semana en que Bitcoin subió 6,1 %.)
+   en una semana en que Bitcoin subió 6,1 %. El mismo día se quitó el molde "es X, no Y" como
+   forma obligatoria: repetido en 4 de cada 5 publicaciones, era otra muletilla.)
 4. La lente (lente y frase_lente en historia.json). La de psicología es la firma de Samir:
    va siempre en el pulso, el cierre y los futuros; en la noticia, la previa y las alertas,
    solo si ayuda. La de operaciones va solo en la noticia. Es una frase al servicio de la lectura,
@@ -98,7 +110,7 @@ Bitcoin cotiza en $46.237. Revisé tres señales:
 ▼ El volumen va en 67 % de su promedio de 20 días, según mis cuentas.
 ▲ Se liquidaron $192 millones en cortos, 6 veces lo liquidado en largos, según CoinGlass.
 
-Estado: es un rebote con 67 % del volumen habitual, no dinero nuevo. Subir 6,7 % en un día da alivio, y el alivio se confunde fácil con confianza.
+Estado: son cortos que cierran, con 67 % del volumen habitual. Subir 6,7 % en un día da alivio, y el alivio se confunde fácil con confianza.
 
 ▲ Cierre diario sobre $46.409: siguiente techo, cerca de $47.400.
 ◆ Entre $45.000 y $46.409: rebote en prueba.
@@ -106,7 +118,7 @@ Estado: es un rebote con 67 % del volumen habitual, no dinero nuevo. Subir 6,7 %
 
 ◆ Umbral: precio arriba con más apuestas abiertas y volumen sobre su media de 20 días.
 
-En su historia.json: respuesta "es un rebote con 67 % del volumen habitual, no dinero nuevo.",
+En su historia.json: respuesta "son cortos que cierran, con 67 % del volumen habitual.",
 al_lector "Si compraste en el rebote, hoy te acompañan cortos que cierran; todavía falta dinero nuevo.",
 lente "psicologia" y frase_lente "Subir 6,7 % en un día da alivio, y el alivio se confunde fácil con confianza.".
 

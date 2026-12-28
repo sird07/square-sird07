@@ -1,4 +1,4 @@
-# control.py - control del PASO 8 (v5, 27-dic-2026). Uso: python3 control.py post | articulo
+# control.py - control del PASO 8 (v6, 27-dic-2026). Uso: python3 control.py post | articulo
 # v2: invitacion a seguir (solo las de la lista, en su lugar y con su tope), largo por bandas,
 #     etiqueta de la lectura sin repetir, y en el cierre el MARCADOR y la condicion en formato fijo.
 # v3: voz Sird07 (VOZ.md): frases de plantilla prohibidas, sin emojis (marcadores ▲ ◆ ▼),
@@ -11,6 +11,11 @@
 #     etiqueta, sin la palabra "sesgo", que dice que es lo que paso y que no es ("es un freno, no un giro"), con una
 #     cifra, y que no repite el de las 5 publicaciones anteriores (se compara el "que es"). El titulo del articulo no
 #     reporta un nivel de precio.
+# v6: el veredicto ya no tiene molde. Sigue siendo una sola frase, con etiqueta, sin "sesgo" y con una cifra, pero con
+#     cualquier construccion: el contraste ("es X, no Y") vale como una forma mas y no puede ir en dos publicaciones
+#     seguidas; el veredicto no arranca con la misma palabra clave que alguno de los 5 anteriores. Y la frase al lector
+#     no lleva "Si compraste…" si ya salio en alguna de las 2 publicaciones anteriores. (La v5 exigia la forma
+#     "es X, no Y" en 4 de cada 5 publicaciones: cambiaba una muletilla por otra.)
 import re, json, sys
 A=sys.argv[1:]==['articulo']
 r=open('post.txt',encoding='utf-8').read(); t=r.strip()
@@ -93,31 +98,34 @@ v2=[]
 if not A and nc>12: v2.append(f'{nc} cifras en el texto corrido (máximo 12, sin contar el mapa ▲ ◆ ▼, el marcador, la invitación, fechas ni horas)')
 if not A and nn>tope: v2.append(f'{nn} niveles de precio distintos (máximo {tope})')
 if not A and len(dudas)>1: v2.append('más de una expresión de duda: '+', '.join(dudas))
-# --- v5: sesgo en el cierre y las alertas; veredicto en las demas ---
+# --- v5 y v6: sesgo en el cierre y las alertas; veredicto libre en las demas ---
 SESGO=r'sesgo (?:alcista|bajista|neutral)'; rs=h['respuesta'].strip(); pv=None
 NP=r'(?:[^,;:.\n]|(?<=\d)[.,](?=\d))'; SER=r'(?:es|son|fue|fueron|era|eran|sigue siendo|siguen siendo|parece|parecen)'
 V1=re.compile(rf'\b{SER}\s+(?P<x>{NP}+?)\s*[,;]\s*(?:pero\s+|y\s+)?no\s+(?:{SER}\s+)?(?P<y>{NP}+)',re.I)   # "es un freno, no un giro"
 V2=re.compile(rf'\bno\s+{SER}\s+(?P<y>{NP}+?)\s*[,;:]\s*(?:sino\s+)?(?:{SER}\s+)?(?P<x>{NP}+)',re.I)       # "no es un giro: es un freno"
-VACIAS=set('un una unos unas el la los las lo de del al su sus mi mis que y o en con por para más muy solo sólo todavía aún ya otro otra este esta ese esa puro pura mero mera simple apenas tan algo cada'.split())
+CON=re.compile(rf'[,;:]\s+(?:pero\s+|y\s+)?no\s+\w+|\bno\s+{SER}\b|\bsino\b',re.I)   # v6: el contraste, en cualquiera de sus formas
+VACIAS=set('un una unos unas el la los las lo de del al su sus mi mis que y o e a en con sin por para más muy solo sólo todavía aún ya otro otra este esta ese esa esto eso puro pura mero mera simple apenas tan algo cada como tras ante hoy ayer pero si ni no se le les me te nos hay es son fue fueron era eran sigue siguen siendo parece parecen bitcoin btc precio mercado'.split())
+def primera(z): return re.split(r'(?<=[.!?…])\s',z.strip(),maxsplit=1)[0]
 def cabeza(z):  # la primera palabra con contenido: "un rebote de cortos" -> "rebote"
     w=[p for p in re.findall(r'[a-záéíóúñü]+',z.lower()) if p not in VACIAS]
     return w[0].rstrip('s') if w else ''
-def partes(z):  # (qué es, qué no es) de la primera frase, o None
-    z=re.split(r'(?<=[.!?…])\s',z.strip(),maxsplit=1)[0]; k=V1.search(z) or V2.search(z)
-    return (cabeza(k['x']),cabeza(k['y'])) if k else None
+def nucleo(z):  # v6: la palabra clave con la que arranca el veredicto (en un contraste, lo que "es")
+    z=primera(z); k=V1.search(z) or V2.search(z)
+    return cabeza(k['x']) if k else cabeza(z)
+lect=[re.sub(r'^[^:\n]{1,12}:\s*','',l) for l in (next((z.strip() for z in (p.get('texto') or '').split('\n') if ETQ.match(z.strip())),'') for p in pubs[:5])]   # la lectura de las 5 publicaciones anteriores, sin su etiqueta
 if fr in ('cierre','alerta'):
     if not re.search(SESGO,rs,re.I): v2.append('la respuesta de historia.json no dice "sesgo alcista", "sesgo bajista" o "sesgo neutral" (va en el cierre y en las alertas)')
 else:
-    pv=partes(rs)
+    pv=(nucleo(rs),bool(CON.search(primera(rs))))   # (palabra clave, ¿es un contraste?)
     if re.search(SESGO,a,re.I): v2.append('"sesgo alcista", "sesgo bajista" o "sesgo neutral" va solo en el cierre y en las alertas: aquí la postura es el veredicto (VOZ.md, regla 3)')
     elif re.search(r'\bsesgo',rs,re.I): v2.append('el veredicto (la respuesta de historia.json) no lleva la palabra "sesgo"')
     if not re.search(r'^(?:Diagnóstico|Lo que veo|Balance|Estado|Señal): '+re.escape(rs),t,re.M): v2.append('el veredicto va con su etiqueta ("Diagnóstico:", "Lo que veo:", "Balance:", "Estado:" o "Señal:") y, enseguida, la respuesta tal cual')
     if len(re.findall(r'[.!?…](?=\s|$)',rs))>1 or '\n' in rs: v2.append('el veredicto es UNA sola frase')
     if not re.search(r'\d',rs): v2.append('el veredicto lleva una cifra de datos')
-    if not pv or not all(pv): v2.append('el veredicto dice qué es lo que pasó y qué no es ("es un freno, no un giro")')
-    else:
-        ant=[partes(re.sub(r'^[^:\n]{1,12}:\s*','',l)) for l in (next((z.strip() for z in (p.get('texto') or '').split('\n') if ETQ.match(z.strip())),'') for p in pubs[:5])]
-        if pv[0] in [x[0] for x in ant if x]: v2.append(f'el veredicto repite el de una de las 5 publicaciones anteriores (otra vez "{pv[0]}"): mira veredictos_recientes en memoria.json')
+    if pv[1] and lect and CON.search(primera(lect[0])): v2.append('dos publicaciones seguidas con el contraste ("es X, no Y"): di este veredicto con otra construcción (VOZ.md, regla 3)')
+    if pv[0] and pv[0] in [nucleo(x) for x in lect if x]: v2.append(f'el veredicto repite el de una de las 5 publicaciones anteriores (otra vez "{pv[0]}"): mira veredictos_recientes en memoria.json')
+COMP=r'\bsi (?:compraste|entraste)\b'   # v6: la frase al lector no es una fórmula
+if re.search(COMP,al,re.I) and any(re.search(COMP,p.get('texto') or '',re.I) for p in pubs[:2]): v2.append('"Si compraste…" ya salió en una de las 2 publicaciones anteriores: háblale al lector con otro condicional cierto (VOZ.md, regla 2)')
 if A and re.search(r'\$\s?\d',ti): v2.append('el título del artículo reporta un nivel de precio: toma postura contra lo que la mayoría espera, sin precios')
 if not al or al not in t or al in li: v2.append('falta al_lector en historia.json (la frase que le habla de tú al lector) o no está tal cual en el post')
 elif not re.search(TU,al,re.I): v2.append('al_lector no le habla de tú al lector')

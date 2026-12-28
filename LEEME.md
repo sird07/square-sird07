@@ -10,12 +10,12 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 | `datos.py` | PASOS 1 y 2 en un solo comando (5 segundos): baja las velas de BTCUSDT, el precio, los futuros y el Fear & Greed; comprueba la frescura y la segunda fuente de precio (compuertas 1 y 2); calcula los indicadores con una segunda pasada independiente, el ciclo, los niveles clave y los DESDE CUÁNDO; y marca la elegibilidad de los temas que salen solo de datos (T2, T4, T5, T9, T10 d y T11). Deja `datos.json` y `velas.json`. Uso: `python3 datos.py [ETH|SOL|XRP]`; `python3 datos.py --ticker` solo lee el precio, para el momento de publicar. |
 | `radar.py` | Lee Binance News y deja en `radar.json` las notas de BTC de las últimas N horas. Uso: `python3 radar.py 24`. |
 | `marcador.py` | En el cierre de las 19 h (hora Colombia), compara el umbral del cierre anterior con la vela diaria de Binance y deja en `marcador.json` la línea del marcador, el resumen de la semana y el resultado de la encuesta. |
-| `control.py` | Control del texto antes de publicar: políticas de Square, voz Sird07 (v2: tope de cifras, frase al lector, lente y gancho; desde el 27-dic-2026, sesgo solo en el cierre y en las alertas y veredicto en las demás, y título del artículo sin nivel de precio), hashtags, monedas, invitación a seguir por turno, variedad de largo y etiqueta, y marcador. Uso: `python3 control.py post` o `python3 control.py articulo`. |
+| `control.py` | Control del texto antes de publicar: políticas de Square, voz Sird07 (v2: tope de cifras, frase al lector, lente y gancho; desde el 27-dic-2026, sesgo solo en el cierre y en las alertas y veredicto sin molde en las demás, frase al lector sin repetir "Si compraste…" y título del artículo sin nivel de precio), hashtags, monedas, invitación a seguir por turno, variedad de largo y etiqueta, y marcador. Uso: `python3 control.py post` o `python3 control.py articulo`. |
 | `vecinos.py` | Para el aviso del cierre: lista hasta 6 publicaciones ajenas sobre Bitcoin de las últimas 6 horas (solo en español, 40 vistas o más) a las que Samir puede dejar un comentario escrito por él. Solo lee; no comenta ni publica. Uso: `python3 vecinos.py [minutos] [vistas]`. |
 | `marca.py` | Identidad visual de las gráficas: papel, sello Sird07, tipografías, marcadores ▲ ◆ ▼ y una revisión que no deja guardar una imagen con textos encimados, cortados o en la esquina de la marca de agua de Square. |
 | `formatos.py` | Los 13 formatos de gráfica (F1 a F13) como funciones sobre `marca.py`: reciben la serie, el título, las fuentes y los datos del formato, leen `velas.json` (lo deja `datos.py`) y guardan `grafica.png` ya revisada. F11 compara cantidades o, con `proporcion=True`, partes de un total. Dibujar los 13 tarda menos de 5 segundos. Si un texto no cabe, la función lo dice. |
 | `VOZ.md` | Guía de redacción de la voz Sird07. |
-| `pruebas/` | `prueba_control.py` (50 casos de `control.py`), `prueba_formatos.py` (dibuja los 13 formatos con datos reales, F11 en sus dos modos, y mide sus barras), `prueba_salidas.py` (códigos de salida de `inicio.py` y `datos.py`, la comparación del ticker y, desde el 27-dic-2026, la interacción real, la invitación por día y el veredicto a las 24 horas) y `prueba_alertas_x.py` (18 casos, sin red: la tarea de X no toma una alerta por el post de una franja y acepta un post de Square sin sesgo). No publican nada y salen con 1 si algo falla. |
+| `pruebas/` | `prueba_control.py` (58 casos de `control.py`), `prueba_formatos.py` (dibuja los 13 formatos con datos reales, F11 en sus dos modos, y mide sus barras), `prueba_salidas.py` (códigos de salida de `inicio.py` y `datos.py`, la comparación del ticker y, desde el 27-dic-2026, la interacción real, la invitación por día y el veredicto a las 24 horas) y `prueba_alertas_x.py` (18 casos, sin red: la tarea de X no toma una alerta por el post de una franja y acepta un post de Square sin sesgo). No publican nada y salen con 1 si algo falla. |
 | `fuentes/` | Bricolage Grotesque (instancias fijas, renombradas "Bricolage Sird07") e IBM Plex Mono, ambas con licencia SIL Open Font License 1.1 (textos en `fuentes/OFL-*.txt`). |
 | `vigia/vigia.py` y `.github/workflows/vigia.yml` | Vigía fuera de Claude: GitHub Actions lee el perfil público cada 30 minutos (de 19:25 a 06:55 UTC) y abre el issue "Franja perdida: <franja> <fecha>" si una franja lleva 80 minutos sin salir. No publica nada ni usa claves. |
 
@@ -95,7 +95,7 @@ no afecta a la tarea hasta que su prompt apunte al commit nuevo.
 - Los cambios del mismo día en `x/` están en `x/LEEME.md`.
 
 ## Cambios del 27-dic-2026 (revisión del 27-dic)
-Cinco ajustes que salen de comparar la semana del 20 al 27-dic con cuentas de control. Scripts: `inicio.py` v8, `control.py` v5, `VOZ.md`.
+Cinco ajustes que salen de comparar la semana del 20 al 27-dic con cuentas de control. Scripts: `inicio.py` v8, `control.py` v6 (la v5 duró dos horas: ver el punto 6), `VOZ.md`.
 Los archivos de `x/` no cambian y la tarea de X sigue en su commit (`c15fb32`).
 
 1. Alertas las 24 horas. Solo cambia el horario de la tarea (arriba). Motivo: del 20 al 27-dic hubo 7 disparos de alerta mayor y no
@@ -106,10 +106,9 @@ Los archivos de `x/` no cambian y la tarea de X sigue en su commit (`c15fb32`).
    por su post, igual que una alerta que gana la franja en una corrida de la parrilla.
    Ojo con el consumo: 24 corridas al día con Fable 5.2 es la combinación que agotó el límite de uso entre el 18 y el 20-dic.
 2. El sesgo, una vez al día. "sesgo alcista|bajista|neutral" va solo en el cierre y en las alertas (franja `cierre` o `alerta` de
-   `historia.json`). En las demás, la `respuesta` es un veredicto: una sola frase, con su etiqueta y sin la palabra "sesgo", que dice
-   qué es lo que pasó y qué no es ("es un freno, no un giro"), con una cifra, y que no repite el "qué es" de las 5 publicaciones
-   anteriores (`veredictos_recientes` en `memoria.json`). `control.py` lo exige o lo rechaza según la franja. Motivo: 30 de 37
-   publicaciones dijeron "sesgo neutral", las últimas 21 seguidas, en una semana en que BTC subió 6,1 %.
+   `historia.json`). En las demás, la `respuesta` es un veredicto: una sola frase, con su etiqueta, sin la palabra "sesgo" y con una
+   cifra, que toma postura sobre lo que pasó (ver el punto 6: no tiene molde). `control.py` exige el sesgo o lo rechaza según la
+   franja. Motivo: 30 de 37 publicaciones dijeron "sesgo neutral", las últimas 21 seguidas, en una semana en que BTC subió 6,1 %.
    Para la tarea de X: un post con veredicto llega con `sesgo` en null; `x/control_x.py` pasa la versión corta que no nombra un sesgo
    y rechaza la que lo inventa. Las instrucciones de la tarea de X todavía hablan de "la línea del sesgo": conviene ajustarlas.
 3. Artículos con postura en el título: toma postura contra lo que la mayoría espera y no reporta un nivel (`control.py` rechaza un
@@ -127,6 +126,14 @@ Los archivos de `x/` no cambian y la tarea de X sigue en su commit (`c15fb32`).
    en pulso y previa (del 28-dic al 10-ene son 7 y 7). Después vuelve la regla anterior (el cierre siempre y otras dos, que rotan).
    `aprendizaje.invitacion_por_franja` trae la mediana de vistas y el n, con y sin invitación, de cada franja. Motivo: del 20 al 26-dic,
    dentro de una misma franja, las publicaciones con invitación tuvieron 32 % menos vistas (11 frente a 13; indicio, no prueba).
+
+6. Redacción sin moldes (ajuste de la misma noche, `control.py` v6). La v5 exigía que el veredicto tuviera la forma "es X, no Y":
+   en 4 de cada 5 publicaciones habría salido la misma construcción, es decir, otra muletilla en lugar de "sesgo neutral". Ahora el
+   veredicto se escribe con cualquier construcción (`VOZ.md`, regla 3, trae cinco formas de ejemplo); el contraste "es X, no Y" es
+   una más y no va en dos publicaciones seguidas, y el veredicto no arranca con la misma palabra clave que alguno de los 5
+   anteriores. Y la frase al lector no lleva "Si compraste…" si ya salió en alguna de las 2 publicaciones anteriores (`VOZ.md`,
+   regla 2). Medido en los 36 posts de la tarea del 20 al 27-dic: 30 decían "sesgo neutral", 17 "Si compraste…" y 9 "vas X % abajo";
+   los 36 llevan etiqueta y la línea "◆ Umbral", que son la firma de Sird07 y se quedan. `inicio.py` no cambia.
 
 En las instrucciones de la tarea, el catálogo de gráficas (F1 a F13) quedó en lo que no trae la ayuda de `formatos.py`
 (`python3 -c "import formatos as F; help(F)"`): la regla de F12 con T1. Siguen QUÉ FORMATO USAR y ROTACIÓN.
@@ -176,13 +183,13 @@ Las reglas están en `VOZ.md` y `control.py` las exige. El post declara en `hist
 - Máximo 12 cifras en el texto corrido (sin contar el mapa ▲ ◆ ▼, el marcador, la invitación, fechas ni horas)
   y 5 niveles de precio distintos (6 en el cierre). El artículo no tiene tope.
 - La `respuesta` dice "sesgo alcista", "sesgo bajista" o "sesgo neutral" solo en el cierre y en las alertas; en las demás es un veredicto
-  (cambio del 27-dic-2026). Una sola expresión de duda por post.
+  sin molde (cambios del 27-dic-2026). Una sola expresión de duda por post.
 - Lente de psicología en el pulso, el cierre y los futuros; la de operaciones, solo en la noticia.
 - El gancho trae una cifra o un DESDE CUÁNDO.
 - Invitación a seguir: `inicio.py` deja en `memoria.json` quién la lleva hoy (`invitacion_toca`: hasta el 10-ene-2027, días alternos,
   también en el cierre; después, el cierre y otras dos franjas, que rotan por día, y el miércoles la del artículo de las 21 h)
   y cuáles no repetir (`invitaciones_recientes`).
-- Pruebas: `pruebas/prueba_control.py` arma 50 casos (en una carpeta vacía: `cp ../*.py . && python3 inicio.py >/dev/null; python3 ../pruebas/prueba_control.py`); el ejemplo de `VOZ.md` debe pasar tal cual.
+- Pruebas: `pruebas/prueba_control.py` arma 58 casos (en una carpeta vacía: `cp ../*.py . && python3 inicio.py >/dev/null; python3 ../pruebas/prueba_control.py`); el ejemplo de `VOZ.md` debe pasar tal cual.
 
 Son criterio de redacción, no un resultado medido: en los posts de Sird07 las vistas no dependen de cuántas cifras llevan.
 Lo que sí salió de la muestra de 5.506 posts: hablarle al lector sube la interacción (59 % frente a 43 %).

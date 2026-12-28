@@ -1,4 +1,4 @@
-# Pruebas de control.py v5: el ejemplo de VOZ.md debe pasar y cada regla nueva debe fallar cuando se incumple.
+# Pruebas de control.py v6: el ejemplo de VOZ.md debe pasar y cada regla nueva debe fallar cuando se incumple.
 # Uso (en una carpeta vacía): cp ../*.py . && python3 inicio.py >/dev/null; python3 ../pruebas/prueba_control.py
 #   (con ';' y no '&&': inicio.py v6 sale con 3 cuando su veredicto es NO PUBLIQUES, y la prueba corre igual)
 # No publica nada: solo corre control.py sobre textos de ejemplo. Los casos del artículo usan el del 18-dic-2026 si sigue en memoria.json.
@@ -6,7 +6,7 @@ import json, subprocess, re, sys, copy, os
 RAIZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 voz=open(os.path.join(RAIZ,'VOZ.md'),encoding='utf-8').read()
 ej=voz.split('no copies sus frases.\n')[1].split('\nEn su historia.json')[0].strip()
-VER='es un rebote con 67 % del volumen habitual, no dinero nuevo.'   # v5: el veredicto del ejemplo de VOZ.md
+VER='son cortos que cierran, con 67 % del volumen habitual.'   # el veredicto del ejemplo de VOZ.md (v6: sin molde)
 SES='sesgo neutral. Dos frenos y un empujón no confirman piso.'   # la respuesta con sesgo: solo en el cierre y en las alertas
 H=dict(hipotesis='¿El rebote trae dinero nuevo?',respuesta=VER,
  evidencias=[dict(dato='interés abierto 24 h',valor='1,7 %',fuente='Binance'),dict(dato='volumen',valor='67 %',fuente='Binance'),dict(dato='cortos liquidados',valor='$192 millones',fuente='CoinGlass')],
@@ -14,11 +14,11 @@ H=dict(hipotesis='¿El rebote trae dinero nuevo?',respuesta=VER,
  al_lector='Si compraste en el rebote, hoy te acompañan cortos que cierran; todavía falta dinero nuevo.',lente='psicologia',
  frase_lente='Subir 6,7 % en un día da alivio, y el alivio se confunde fácil con confianza.')
 M0=json.load(open('memoria.json',encoding='utf-8')); M0['ultima']={'banda':'larga','etiqueta':'Balance'}
-# v5: las 5 publicaciones reales más recientes quedan sin invitación ni línea de lectura, para que ningún caso dependa de lo que
+# v5 y v6: las 5 publicaciones reales más recientes quedan sin invitación, línea de lectura ni "Si compraste…", para que ningún caso dependa de lo que
 #     se publicó hoy; los casos que necesitan una invitación o un veredicto anterior lo ponen ellos (INVG y previo()).
 INVG='Cada día a las 00:00 UTC publico el mapa del día. Si te sirve, sígueme.'
 for q in [q for q in M0['publicaciones'] if q.get('franja')!='encuesta'][:5]:
-    q['texto']='\n'.join(l for l in q['texto'].split('\n') if 'sígueme' not in l and not re.match(r'\s*(Diagnóstico|Lo que veo|Balance|Estado|Señal)\b',l))
+    q['texto']='\n'.join(l for l in q['texto'].split('\n') if 'sígueme' not in l and not re.match(r'\s*(Diagnóstico|Lo que veo|Balance|Estado|Señal)\b',l) and not re.search(r'\bsi (compraste|entraste)\b',l,re.I))
 M0['publicaciones'][0]['texto']+='\n'+INVG
 json.dump({'x':1},open('datos.json','w'))
 def corre(post,h,m,modo='post',titulo=None):
@@ -56,13 +56,23 @@ R.append(caso('veredicto con la palabra sesgo',**con('es un sesgo de recencia, n
 v='Es un rebote de cortos que cierran, no dinero nuevo: el volumen va en 67 % de su promedio.'
 R.append(caso('veredicto sin etiqueta',**con(v,ej.replace('Estado: '+VER,v)),m=mA,espera='va con su etiqueta'))
 R.append(caso('veredicto sin cifra',**con('es un rebote de cortos que cierran, no dinero nuevo.'),m=mA,espera='lleva una cifra'))
-R.append(caso('veredicto sin el "qué no es"',**con('es un rebote de cortos que cierran, con 67 % del volumen habitual.'),m=mA,espera='qué es lo que pasó y qué no es'))
+R.append(caso('veredicto sin contraste (v6: ya no hay molde)',**con('es un rebote de cortos que cierran, con 67 % del volumen habitual.'),m=mA))
 R.append(caso('veredicto en dos frases',**con('es un rebote de cortos que cierran, no dinero nuevo. El volumen va en 67 % de su promedio.'),m=mA,espera='UNA sola frase'))
 R.append(caso('veredicto con la forma "no es…: es…"',**con('no es dinero nuevo: es un rebote de cortos que cierran, con 67 % del volumen habitual.'),m=mA))
 R.append(caso('veredicto con decimales y miles',**con('fue un susto de 2,4 %, no una ruptura: en 2 velas volvió sobre $45.000.'),m=mA))
-def previo(linea):   # memoria en la que la publicación anterior trae esa línea de lectura
-    m=copy.deepcopy(mA); m['publicaciones'][0]=dict(m['publicaciones'][0],texto='$BTC cae 3 %.\n\n'+linea+'\n\n#Bitcoin #BTC ',franja='noticia'); return m
-R.append(caso('veredicto que repite el "qué es" de una de las 5 anteriores',m=previo('Balance: es un rebote sin volumen, no un giro: va en 58 % de su promedio. Lo demás es ruido.'),espera='repite el de una de las 5'))
+def previo(linea,k=0,m=None):   # memoria en la que la publicación de k puestos atrás trae esa línea (0 = la anterior)
+    m=copy.deepcopy(m or mA); m['publicaciones'][k]=dict(m['publicaciones'][k],texto='$BTC cae 3 %.\n\n'+linea+'\n\n#Bitcoin #BTC ',franja='noticia'); return m
+CONTR='es un rebote con 67 % del volumen habitual, no dinero nuevo.'; ANT='Balance: es una pausa, no un giro: el volumen va en 58 % de su promedio.'; LIBRE='Balance: el techo aguantó 4 toques y ningún cierre pasó de $46.409.'
+R.append(caso('veredicto que arranca con la palabra clave de una de las 5 anteriores',**con('es un rebote con 67 % del volumen habitual.'),m=previo('Balance: es un rebote sin volumen, no un giro: va en 58 % de su promedio. Lo demás es ruido.',3),espera='repite el de una de las 5'))
+R.append(caso('v6: dos publicaciones seguidas con el contraste',**con(CONTR),m=previo(ANT),espera='dos publicaciones seguidas con el contraste'))
+R.append(caso('v6: contraste después de un veredicto sin contraste',**con(CONTR),m=previo(LIBRE)))
+R.append(caso('v6: contraste, con otro contraste dos publicaciones atrás',**con(CONTR),m=previo(ANT,1,previo(LIBRE))))
+R.append(caso('v6: contraste después de un cierre con sesgo',**con(CONTR),m=previo('Estado: sesgo neutral mientras bitcoin no cierre un día sobre $50.000.')))
+SIC='Si compraste arriba de $45.000, vas 2 % abajo.'; OTRA='Si miras solo el precio, ves un rebote de 6,7 %; todavía falta dinero nuevo.'
+R.append(caso('v6: "Si compraste…" cuando salió en la publicación anterior',m=previo(SIC),espera='ya salió en una de las 2'))
+R.append(caso('v6: "Si compraste…" cuando salió dos publicaciones atrás',m=previo(SIC,1),espera='ya salió en una de las 2'))
+R.append(caso('v6: "Si compraste…" cuando salió tres publicaciones atrás',m=previo(SIC,2)))
+R.append(caso('v6: otra frase al lector después de un "Si compraste…"',post=ej.replace(H['al_lector'],OTRA)+TAGS,h=dict(H,al_lector=OTRA),m=previo(SIC)))
 R.append(caso('veredicto nuevo aunque repita el "qué no es"',m=previo('Balance: es una pausa, no dinero nuevo: el volumen va en 58 % de su promedio.')))
 R.append(caso('veredicto nuevo tras una publicación con sesgo',m=previo('Balance: sesgo neutral. Es un rebote, no un giro.')))
 R.append(caso('alerta con sesgo',post=ej.replace(VER,SES)+TAGS,h=dict(H,franja='alerta',respuesta=SES,lente=None,frase_lente=None),m=mA))
