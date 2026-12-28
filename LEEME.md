@@ -135,6 +135,24 @@ Línea base del 27-dic-2026: 32 seguidores; mediana de 245 vistas (publicaciones
 interacción real en 5 de 37 publicaciones. Próxima revisión: 10-ene-2027, con el mismo método (comparar contra cuentas de control
 del feed de #Bitcoin con 5 o más publicaciones en cada semana).
 
+## Estado de la tarea (27-dic-2026, 20:58 COL)
+- Commit que usa la tarea de Square: `26e1ebc1fb3ebeb8300804bf81313c6f9e66bd68` (inicio v8, control v5, VOZ con los ajustes del 27-dic; datos, formatos,
+  marcador, radar y vecinos sin cambio). Está en la rama `claude/square-ajustes-27-dic`, no en `main`: no la borres mientras la tarea use ese commit.
+  La tarea de X sigue en `c15fb32636ea340df0939148397d87bc53dbb29c` (rama `claude/x-correcciones-26-dic`); no se tocó.
+- Prompt: 63.937 bytes (límite 65.536; quedan 1.599), sha256 `3c773e9e6283a93c22723ed9526c976554fa7cb6b4e3d1dd32dd7ee30895bac1`.
+  El anterior, de 64.782 bytes (sha256 `092d4111f0bd850d8bb55b6f1cae9269889c5f77659cb5a65f624810615cafd5`), usaba el commit `c15fb32`.
+- Modelo: Fable 5.2 (sin cambio). Horario: `CRON_TZ=America/Bogota 45 * * * *` (24 corridas al día); el anterior era
+  `CRON_TZ=America/Bogota 45 12,13,14,15,18,19,20,21,22,23 * * *`.
+- Comprobado antes de actualizar la tarea: `prueba_control.py` 50 de 50, `prueba_formatos.py` 14 de 14 y 12 de 12, `prueba_salidas.py` 90 de 90,
+  `x/prueba_x.py` 73 de 73 y 5 de 5, y `prueba_alertas_x.py` 18 de 18; un ensayo en seco de un pulso (T5, con veredicto y F12) y de un cierre
+  (con sesgo, marcador, umbral fijo, sin invitación por ser día impar, y F5) hasta el ticker y el NO DUPLICAR, sin publicar; y la línea del INICIO
+  del prompt corrida tal cual en una carpeta limpia. Los ensayos no leyeron los temas populares ni lanzaron el verificador independiente, y no
+  se ensayó un artículo completo (sus reglas nuevas están en `prueba_control.py`).
+- Después de actualizar, el prompt guardado en la tarea resultó idéntico, byte por byte, al archivo probado (en la respuesta de la actualización y
+  en una lectura aparte de la tarea).
+- Para revertir: actualizar la tarea con el prompt anterior (Samir tiene el archivo `prompt_square_respaldo_27dic2026.txt`) y el horario anterior.
+  Ese prompt ya fija `c15fb32`, así que no hay que cambiar nada en este repositorio.
+
 ## Estado de la tarea (20-dic-2026, 13:03 COL)
 - Commit que usa la tarea: `9f5e24f1548f35ffaf9959088b911d39cce74f74` (inicio v5, control v4, datos v1, formatos v1, vecinos v1, VOZ v2).
 - Prompt: 63.132 bytes (límite 65.536). El anterior a este, de 62.204 bytes, usaba el commit `6689d43`.
