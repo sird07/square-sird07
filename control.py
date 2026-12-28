@@ -1,4 +1,4 @@
-# control.py - control del PASO 8 (v4, 20-dic-2026). Uso: python3 control.py post | articulo
+# control.py - control del PASO 8 (v5, 27-dic-2026). Uso: python3 control.py post | articulo
 # v2: invitacion a seguir (solo las de la lista, en su lugar y con su tope), largo por bandas,
 #     etiqueta de la lectura sin repetir, y en el cierre el MARCADOR y la condicion en formato fijo.
 # v3: voz Sird07 (VOZ.md): frases de plantilla prohibidas, sin emojis (marcadores ▲ ◆ ▼),
@@ -6,6 +6,11 @@
 # v4: voz v2: tope de cifras y de niveles de precio, frase al lector (al_lector), sesgo en la respuesta,
 #     una sola expresion de duda, lente declarada (lente, frase_lente), gancho con cifra o DESDE CUANDO,
 #     e invitacion por turno (memoria.json: invitacion_toca) con una variante por franja.
+# v5: el sesgo, una vez al dia. "sesgo alcista|bajista|neutral" se exige en el cierre y en las alertas (franja cierre o
+#     alerta de historia.json) y se rechaza en las demas, donde la respuesta es un VEREDICTO: una sola frase, con su
+#     etiqueta, sin la palabra "sesgo", que dice que es lo que paso y que no es ("es un freno, no un giro"), con una
+#     cifra, y que no repite el de las 5 publicaciones anteriores (se compara el "que es"). El titulo del articulo no
+#     reporta un nivel de precio.
 import re, json, sys
 A=sys.argv[1:]==['articulo']
 r=open('post.txt',encoding='utf-8').read(); t=r.strip()
@@ -88,7 +93,32 @@ v2=[]
 if not A and nc>12: v2.append(f'{nc} cifras en el texto corrido (máximo 12, sin contar el mapa ▲ ◆ ▼, el marcador, la invitación, fechas ni horas)')
 if not A and nn>tope: v2.append(f'{nn} niveles de precio distintos (máximo {tope})')
 if not A and len(dudas)>1: v2.append('más de una expresión de duda: '+', '.join(dudas))
-if not re.search(r'sesgo (alcista|bajista|neutral)',h['respuesta'],re.I): v2.append('la respuesta de historia.json no dice "sesgo alcista", "sesgo bajista" o "sesgo neutral"')
+# --- v5: sesgo en el cierre y las alertas; veredicto en las demas ---
+SESGO=r'sesgo (?:alcista|bajista|neutral)'; rs=h['respuesta'].strip(); pv=None
+NP=r'(?:[^,;:.\n]|(?<=\d)[.,](?=\d))'; SER=r'(?:es|son|fue|fueron|era|eran|sigue siendo|siguen siendo|parece|parecen)'
+V1=re.compile(rf'\b{SER}\s+(?P<x>{NP}+?)\s*[,;]\s*(?:pero\s+|y\s+)?no\s+(?:{SER}\s+)?(?P<y>{NP}+)',re.I)   # "es un freno, no un giro"
+V2=re.compile(rf'\bno\s+{SER}\s+(?P<y>{NP}+?)\s*[,;:]\s*(?:sino\s+)?(?:{SER}\s+)?(?P<x>{NP}+)',re.I)       # "no es un giro: es un freno"
+VACIAS=set('un una unos unas el la los las lo de del al su sus mi mis que y o en con por para más muy solo sólo todavía aún ya otro otra este esta ese esa puro pura mero mera simple apenas tan algo cada'.split())
+def cabeza(z):  # la primera palabra con contenido: "un rebote de cortos" -> "rebote"
+    w=[p for p in re.findall(r'[a-záéíóúñü]+',z.lower()) if p not in VACIAS]
+    return w[0].rstrip('s') if w else ''
+def partes(z):  # (qué es, qué no es) de la primera frase, o None
+    z=re.split(r'(?<=[.!?…])\s',z.strip(),maxsplit=1)[0]; k=V1.search(z) or V2.search(z)
+    return (cabeza(k['x']),cabeza(k['y'])) if k else None
+if fr in ('cierre','alerta'):
+    if not re.search(SESGO,rs,re.I): v2.append('la respuesta de historia.json no dice "sesgo alcista", "sesgo bajista" o "sesgo neutral" (va en el cierre y en las alertas)')
+else:
+    pv=partes(rs)
+    if re.search(SESGO,a,re.I): v2.append('"sesgo alcista", "sesgo bajista" o "sesgo neutral" va solo en el cierre y en las alertas: aquí la postura es el veredicto (VOZ.md, regla 3)')
+    elif re.search(r'\bsesgo',rs,re.I): v2.append('el veredicto (la respuesta de historia.json) no lleva la palabra "sesgo"')
+    if not re.search(r'^(?:Diagnóstico|Lo que veo|Balance|Estado|Señal): '+re.escape(rs),t,re.M): v2.append('el veredicto va con su etiqueta ("Diagnóstico:", "Lo que veo:", "Balance:", "Estado:" o "Señal:") y, enseguida, la respuesta tal cual')
+    if len(re.findall(r'[.!?…](?=\s|$)',rs))>1 or '\n' in rs: v2.append('el veredicto es UNA sola frase')
+    if not re.search(r'\d',rs): v2.append('el veredicto lleva una cifra de datos')
+    if not pv or not all(pv): v2.append('el veredicto dice qué es lo que pasó y qué no es ("es un freno, no un giro")')
+    else:
+        ant=[partes(re.sub(r'^[^:\n]{1,12}:\s*','',l)) for l in (next((z.strip() for z in (p.get('texto') or '').split('\n') if ETQ.match(z.strip())),'') for p in pubs[:5])]
+        if pv[0] in [x[0] for x in ant if x]: v2.append(f'el veredicto repite el de una de las 5 publicaciones anteriores (otra vez "{pv[0]}"): mira veredictos_recientes en memoria.json')
+if A and re.search(r'\$\s?\d',ti): v2.append('el título del artículo reporta un nivel de precio: toma postura contra lo que la mayoría espera, sin precios')
 if not al or al not in t or al in li: v2.append('falta al_lector en historia.json (la frase que le habla de tú al lector) o no está tal cual en el post')
 elif not re.search(TU,al,re.I): v2.append('al_lector no le habla de tú al lector')
 elif re.search(CONSEJO,al,re.I): v2.append('al_lector aconseja (P1): di qué pasa, no qué hacer')
@@ -110,5 +140,5 @@ F={'monedas':1<=len(c)<=3 and not sp,'hashtags':ho,'moneda en la línea 1':re.se
  'gancho':(ti if A else L[0])==h['gancho'].strip(),'respuesta':h['respuesta'].strip() in t,'evidencias':2<=len(ev)<=(6 if A else 4) and not sinf and not falta,'historia.json':h['hipotesis'].strip() and h['que_sigue'] and 0<len(h['titulo_imagen'].split())<=8,
  'invitación: '+inv:not inv,'variedad: '+var:not var,'marcador: '+mk:not mk,'voz v2: '+'; '.join(v2):not v2}
 F=[n.rstrip(': ') for n,v in F.items() if not v]
-print('bytes',b,'| palabras',w2,'(',banda,') | línea 1:',len(L[0]),'| voz',voz or 'ok','| monedas',c,sp,'| hashtags',ht,'| prohibidas',x,'| mayúsculas',caps,'| hora no UTC',hz,'| valores que faltan',falta,'| etiqueta',e1,'| anterior',ul.get('banda'),ul.get('etiqueta'),'| franja',fr,'| cifras',nc,'| niveles',nn,'| dudas',len(dudas),'| lente',le,'| invitación toca',fr in toca)
+print('bytes',b,'| palabras',w2,'(',banda,') | línea 1:',len(L[0]),'| voz',voz or 'ok','| monedas',c,sp,'| hashtags',ht,'| prohibidas',x,'| mayúsculas',caps,'| hora no UTC',hz,'| valores que faltan',falta,'| etiqueta',e1,'| anterior',ul.get('banda'),ul.get('etiqueta'),'| franja',fr,'| cifras',nc,'| niveles',nn,'| dudas',len(dudas),'| lente',le,'| invitación toca',fr in toca,'| postura','sesgo' if fr in ('cierre','alerta') else ('veredicto',pv))
 print('FALLAS:',F or 'ninguna'); assert not F

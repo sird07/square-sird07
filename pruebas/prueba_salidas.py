@@ -1,7 +1,8 @@
-# Pruebas de los códigos de salida de inicio.py (v7) y datos.py (v2), de la salida recortada de inicio.py y de la comparación del ticker.
+# Pruebas de los códigos de salida de inicio.py (v8) y datos.py (v2), de la salida recortada de inicio.py y de la comparación del ticker.
+# v8 (27-dic-2026): interacción real, publicaciones a mano fuera del aprendizaje, invitación en días alternos y veredicto a las 24 horas.
 # Uso (en una carpeta vacía): cp ../*.py . && python3 ../pruebas/prueba_salidas.py
 # No publica nada: solo lee datos públicos. Deja memoria.json, datos.json y velas.json en la carpeta de trabajo.
-import datetime as dt, json, os, subprocess, sys
+import datetime as dt, json, os, re, subprocess, sys
 from zoneinfo import ZoneInfo
 R = []
 
@@ -25,6 +26,36 @@ for h in [None] + [(ahora + dt.timedelta(minutes=m)).strftime('%Y-%m-%dT%H:%M') 
 m = json.load(open('memoria.json', encoding='utf-8')); ap = m.get('aprendizaje', {})
 caso('memoria.json: alertas_hoy y referencias de interacción', isinstance(m.get('alertas_hoy'), int) and ap.get('referencia_pct_con_interaccion') == 25 and ap.get('meta_interaccion') == 1.5,
      f"alertas_hoy {m.get('alertas_hoy')} | referencia {ap.get('referencia_pct_con_interaccion')} | meta {ap.get('meta_interaccion')}")
+
+# 1a. inicio.py v8: interacción real, publicaciones a mano fuera del aprendizaje, veredictos recientes e invitación con y sin, por franja
+P = m.get('publicaciones', []); o7 = [q for q in P if 1 <= q['dias_atras'] <= 7 and q['vistas'] and q['franja'] != 'encuesta' and not q.get('manual')]
+caso('v8: interacción real de cada publicación (sin el primer like)', P and all(q.get('interaccion_real') == q['comentarios'] + q['citas'] + q['compartidos'] + max(q['likes'] - 1, 0) for q in P),
+     f"{sum(1 for q in P if q['likes'] == 1)} de {len(P)} con exactamente 1 like")
+caso('v8: a mano = sin moneda ($BTC, o $ETH, $SOL, $XRP)', all(q.get('manual') == (not re.search(r'\$(BTC|ETH|SOL|XRP)\b', q['texto'], re.I)) for q in P), f"{sum(1 for q in P if q.get('manual'))} a mano")
+caso('v8: el aprendizaje deja fuera las publicaciones a mano', ap.get('con_mas_de_24h') == sum(1 for q in P if 1 <= q['dias_atras'] <= 14 and q['vistas'] is not None and not q.get('manual'))
+     and ap.get('sin_moneda_fuera') == sum(1 for q in P if q.get('manual') and 1 <= q['dias_atras'] <= 14), f"con más de 24 h {ap.get('con_mas_de_24h')} | fuera {ap.get('sin_moneda_fuera')}")
+pr = round(100 * sum(1 for q in o7 if q['interaccion_real'] > 0) / len(o7), 1) if o7 else None
+caso('v8: % de posts con interacción real en 7 días', ap.get('pct_con_interaccion_real_7d') == pr and (pr or 0) <= (ap.get('pct_con_interaccion_7d') or 0),
+     f"real {ap.get('pct_con_interaccion_real_7d')} % | con cualquier like {ap.get('pct_con_interaccion_7d')} % | n {len(o7)}")
+ipf = ap.get('invitacion_por_franja', {})
+caso('v8: mediana de vistas con y sin invitación, por franja', set(ipf) == {'noticia', 'pulso', 'cierre', 'futuros', 'previa'} and all(len(v.get(k, [])) == 2 for v in ipf.values() for k in ('con', 'sin')), json.dumps(ipf)[:200])
+caso('v8: top_interaccion usa la interacción real', all('/1000 real' in x for x in ap.get('top_interaccion', [])), ' || '.join(ap.get('top_interaccion', []))[:200])
+caso('v8: veredictos_recientes', isinstance(m.get('veredictos_recientes'), list) and len(m['veredictos_recientes']) <= 5, f"{len(m.get('veredictos_recientes') or [])} líneas")
+
+# 1a-bis. invitación en días alternos hasta el 10-ene-2027 (también en el cierre) y, después, la regla anterior (el cierre siempre)
+PAR, IMPAR = ['cierre', 'noticia', 'futuros'], ['pulso', 'previa']
+for cuando, espera in [('2026-12-28T12:45', PAR), ('2026-12-29T12:45', IMPAR), ('2026-12-29T00:20', PAR), ('2026-12-31T18:45', IMPAR), ('2027-01-01T18:45', IMPAR), ('2027-01-06T20:45', PAR),
+                       ('2027-01-10T18:45', PAR), ('2027-01-11T18:45', ['cierre'] + IMPAR), ('2027-01-12T18:45', PAR), ('2027-01-13T20:45', PAR)]:
+    rc, l = corre('inicio.py', SQUARE_AHORA=cuando); toca = json.load(open('memoria.json', encoding='utf-8')).get('invitacion_toca')
+    caso(f'v8: invitación del {cuando}', toca == espera, f'{toca}')
+
+# 1a-ter. la tarea corre a las :45 de las 24 horas: siempre hay veredicto; fuera de la parrilla y de su recuperación, REVISAR o SILENCIO
+SR = {12: 'noticia', 14: 'pulso', 18: 'cierre', 20: 'futuros', 22: 'previa'}; libre = (ahora + dt.timedelta(days=2)).strftime('%Y-%m-%d')   # un día todavía sin publicaciones
+for h in range(24):
+    rc, l = corre('inicio.py', SQUARE_AHORA=f'{libre}T{h:02d}:45'); v = l.split('|')[0].replace('VEREDICTO:', '').strip()
+    espera = 'PARRILLA ' + SR[h] if h in SR else 'RECUPERAR ' + SR[h - 1] if h - 1 in SR else None
+    caso(f'v8: veredicto a las {h:02d}:45', l.startswith('VEREDICTO:') and rc == 0 and (v == espera if espera else v in ('REVISAR', 'SILENCIO')), f'código {rc} | {v}')
+rc, l = corre('inicio.py')   # deja memoria.json con la hora real para lo que sigue
 
 # 1b. inicio.py con la salida recortada (v7), como en `python3 inicio.py | head -3`: quien lee cierra la tubería antes de tiempo.
 #     Si alcanzó a leer la línea del VEREDICTO, el código debe ser el de ese veredicto (0, o 3 con NO PUBLIQUES), sin error de

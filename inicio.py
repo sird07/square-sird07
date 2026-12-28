@@ -1,4 +1,4 @@
-# inicio.py - portero y memoria de la tarea "Square Sird07" (v7, 23-dic-2026 UTC)
+# inicio.py - portero y memoria de la tarea "Square Sird07" (v8, 27-dic-2026)
 # Uso: python3 inicio.py   -> escribe memoria.json e imprime el VEREDICTO.
 #      SQUARE_AHORA=2026-12-21T12:45 python3 inicio.py   -> simula esa hora de Colombia (solo para pruebas).
 # v2: suma likes, comentarios, citas y compartidos; interaccion por 1.000 vistas;
@@ -17,6 +17,14 @@
 #     sigue siendo el del veredicto (antes salia con 1 y un error de tuberia rota, aunque memoria.json y el veredicto
 #     estuvieran bien). Si la salida se cierra antes de que salga esa linea, nadie leyo el veredicto: sale con 1
 #     (con 3 si era NO PUBLIQUES). memoria.json se cierra antes de imprimir: si no se pudo escribir, el script falla.
+# v8: interaccion real = comentarios + compartidos + citas + likes por encima del primero (27 de 37 posts tenian
+#     exactamente 1 like, sin relacion con sus vistas): por post (interaccion_real, interaccion_real_1000) y en el
+#     aprendizaje (pct_con_interaccion_real_7d, interaccion_real_7d; top_interaccion se ordena por ella). Las
+#     publicaciones sin moneda ($BTC o, en la alerta de otra moneda, $ETH, $SOL o $XRP) las hace Samir a mano: llevan
+#     manual=true y quedan fuera del aprendizaje. Invitacion en dias alternos, tambien en el cierre, hasta el
+#     10-ene-2027 (dias pares del ano: cierre, noticia y futuros; impares: pulso y previa; despues vuelve la regla
+#     de la v5). Mediana de vistas con y sin invitacion por franja (invitacion_por_franja). Y veredictos_recientes:
+#     la linea de la lectura de las 5 publicaciones anteriores, para no repetir el veredicto.
 import json, os, re, subprocess, sys, time, datetime as dt
 from zoneinfo import ZoneInfo
 B=ZoneInfo('America/Bogota'); U='https://www.binance.com/bapi/composite/'
@@ -33,6 +41,8 @@ def franja(t,enc):
         if any(dt.timedelta(minutes=-20)<=t-x<dt.timedelta(minutes=100) for x in (b,b-dt.timedelta(days=1))): return n
     return 'alerta'
 INV=re.compile(r'sígueme|síganme|sigue la cuenta',re.I)
+MON=re.compile(r'\$(?:BTC|ETH|SOL|XRP)\b',re.I)  # v8: toda publicacion de la tarea lleva su moneda; sin ella, la hizo Samir a mano
+EXP=dt.date(2027,1,10)  # v8: hasta este dia (incluido), la invitacion va en dias alternos tambien en el cierre
 ETQ=re.compile(r'^(Diagnóstico|Lo que veo|Balance|Estado|Señal|Mi lectura|Para mí|Mi conclusión|En corto)\b',re.M)
 def get(url,post=None,intentos=3,espera=3):  # v6: reintenta si la respuesta no es JSON o llega sin datos
     c=['curl','-s','-m','25','-H','clienttype: web','-H','lang: en','-H','content-type: application/json']
@@ -60,28 +70,32 @@ for _ in range(8):
         t=dt.datetime.fromtimestamp(int(x['firstReleaseTime'] or x['createTime'])/1000,B)
         txt=((x.get('title') or '')+'\n'+(x.get('bodyTextOnly') or '')).strip()
         vi=x.get('viewCount'); li=x.get('likeCount') or 0; co=x.get('commentCount') or 0; ci=x.get('quoteCount') or 0; cp=x.get('shareCount') or 0
-        e=ETQ.search(txt)
-        pubs.append(dict(hora_col=t.isoformat(timespec='minutes'),dia=(t-COLA).date().isoformat(),minutos_atras=round((now-t).total_seconds()/60),dias_atras=round((now-t).total_seconds()/86400,1),tipo='articulo' if x.get('contentType')==2 else 'post',franja=franja(t,x.get('poll')),primera_linea=txt.split('\n')[0][:140],texto=txt,hashtags=[z.strip() for z in (x.get('hashtagList') or [])],enlazados=len(re.findall('RichTextHashTag',x.get('body') or '')),vistas=vi,verificacion=x.get('factCheckStatus'),comentarios=co,likes=li,citas=ci,compartidos=cp,interaccion_1000=round(1000*(li+co+ci+cp)/vi,2) if vi else None,encuesta=encuesta(x.get('poll')),invitacion=bool(INV.search(txt)),etiqueta=e.group(1) if e else None,banda='articulo' if x.get('contentType')==2 else banda(txt),enlace=x.get('webLink')))
+        e=ETQ.search(txt); real=co+ci+cp+max(li-1,0)  # v8: el primer like no cuenta
+        pubs.append(dict(hora_col=t.isoformat(timespec='minutes'),dia=(t-COLA).date().isoformat(),minutos_atras=round((now-t).total_seconds()/60),dias_atras=round((now-t).total_seconds()/86400,1),tipo='articulo' if x.get('contentType')==2 else 'post',franja=franja(t,x.get('poll')),primera_linea=txt.split('\n')[0][:140],texto=txt,hashtags=[z.strip() for z in (x.get('hashtagList') or [])],enlazados=len(re.findall('RichTextHashTag',x.get('body') or '')),vistas=vi,verificacion=x.get('factCheckStatus'),comentarios=co,likes=li,citas=ci,compartidos=cp,interaccion_1000=round(1000*(li+co+ci+cp)/vi,2) if vi else None,interaccion_real=real,interaccion_real_1000=round(1000*real/vi,2) if vi else None,manual=not MON.search(txt),encuesta=encuesta(x.get('poll')),invitacion=bool(INV.search(txt)),etiqueta=e.group(1) if e else None,veredicto=next((z.strip()[:160] for z in txt.split('\n') if ETQ.match(z.strip())),None),banda='articulo' if x.get('contentType')==2 else banda(txt),enlace=x.get('webLink')))
     off=d.get('timeOffset')
     if not d.get('contents') or not off or pubs[-1]['dias_atras']>14: break
 assert pubs, 'perfil vacio'
 hoy=[q for q in pubs if q['dia']==(now-COLA).date().isoformat()]; fh=[q['franja'] for q in hoy]
 nh=[f for f in fh if f!='encuesta']; ah=nh.count('alerta')+sum(nh.count(f)-1 for f in set(nh)-{'alerta'})  # v6: alertas de hoy = las de fuera de toda franja mas las publicaciones de mas dentro de una misma franja
-D0=(now-COLA).date(); toca=['cierre']+(['noticia','futuros'] if D0.timetuple().tm_yday%2==0 or D0.weekday()==2 else ['pulso','previa'])  # v5: el miercoles la lleva el articulo de las 21 h (jueves 02:00 UTC)
+D0=(now-COLA).date(); par=D0.timetuple().tm_yday%2==0
+toca=(['cierre','noticia','futuros'] if par else ['pulso','previa']) if D0<=EXP else ['cierre']+(['noticia','futuros'] if par or D0.weekday()==2 else ['pulso','previa'])  # v8: dias alternos hasta EXP; despues, la v5 (el cierre siempre; el miercoles la lleva el articulo de las 21 h)
 rec=[l for l in (next((z.strip() for z in q['texto'].split('\n') if INV.search(z)),None) for q in [q for q in pubs if q['franja']!='encuesta'][:5]) if l]
+vr=[q['veredicto'] for q in [q for q in pubs if q['franja']!='encuesta'][:5] if q['veredicto']]  # v8
 ul=min([q['minutos_atras'] for q in pubs if q['franja']!='encuesta'] or [9999])
-old=[q for q in pubs if 1<=q['dias_atras']<=14 and q['vistas'] is not None]
+old=[q for q in pubs if 1<=q['dias_atras']<=14 and q['vistas'] is not None and not q['manual']]  # v8: sin las que Samir publica a mano
 md=lambda v:[sorted(v)[len(v)//2],len(v)] if v else [0,0]
 gr={'con_tema':lambda q:q['enlazados']>2 and q['hashtags'][:1]!=['#Bitcoin'],'sin_tema':lambda q:q['enlazados']<3}
 for q in old: gr.setdefault(q['franja'],lambda z,f=q['franja']:z['franja']==f)
 gr.update({'tipo_post':lambda q:q['tipo']=='post' and q['franja']!='encuesta','tipo_articulo':lambda q:q['tipo']=='articulo'})
 bs=md([q['vistas'] for q in old])[0]
-def tasa(v):
-    V=sum(q['vistas'] or 0 for q in v); I=sum(q['likes']+q['comentarios']+q['citas']+q['compartidos'] for q in v)
+def tasa(v,real=False):
+    V=sum(q['vistas'] or 0 for q in v); I=sum(q['interaccion_real'] if real else q['likes']+q['comentarios']+q['citas']+q['compartidos'] for q in v)
     return round(1000*I/V,2) if V else None
-o7=[q for q in pubs if 1<=q['dias_atras']<=7 and q['vistas'] and q['franja']!='encuesta']
+o7=[q for q in pubs if 1<=q['dias_atras']<=7 and q['vistas'] and q['franja']!='encuesta' and not q['manual']]
 pi=round(100*sum(1 for q in o7 if q['likes']+q['comentarios']+q['citas']+q['compartidos']>0)/len(o7),1) if o7 else None
-ap=dict(con_mas_de_24h=len(old),base=bs,pct_con_interaccion_7d=pi,referencia_pct_con_interaccion=REF_PCT,despegues=[q['hora_col'][5:16]+' '+q['franja'] for q in old if bs and q['vistas']>=3*bs],mediana_y_n={n:md([q['vistas'] for q in old if f(q)]) for n,f in gr.items()},interaccion_7d=tasa(o7),meta_interaccion=META_INT,top_interaccion=[f"{q['hora_col'][5:16]} {q['franja']} {q['interaccion_1000']}/1000 | {q['primera_linea'][:60]}" for q in sorted([q for q in old if (q['vistas'] or 0)>=50 and q['franja']!='encuesta'],key=lambda q:-(q['interaccion_1000'] or 0))[:3]])
+pr=round(100*sum(1 for q in o7 if q['interaccion_real']>0)/len(o7),1) if o7 else None  # v8: % de posts con interaccion real
+ipf={f:{k:md([q['vistas'] for q in old if q['franja']==f and q['invitacion']==c]) for k,c in (('con',True),('sin',False))} for f in G.values()}  # v8: [mediana de vistas, n]
+ap=dict(con_mas_de_24h=len(old),sin_moneda_fuera=sum(1 for q in pubs if q['manual'] and 1<=q['dias_atras']<=14),base=bs,pct_con_interaccion_7d=pi,pct_con_interaccion_real_7d=pr,referencia_pct_con_interaccion=REF_PCT,despegues=[q['hora_col'][5:16]+' '+q['franja'] for q in old if bs and q['vistas']>=3*bs],mediana_y_n={n:md([q['vistas'] for q in old if f(q)]) for n,f in gr.items()},interaccion_7d=tasa(o7),interaccion_real_7d=tasa(o7,True),meta_interaccion=META_INT,invitacion_por_franja=ipf,top_interaccion=[f"{q['hora_col'][5:16]} {q['franja']} {q['interaccion_real_1000']}/1000 real ({q['interaccion_real']}) | {q['primera_linea'][:60]}" for q in sorted([q for q in old if (q['vistas'] or 0)>=50 and q['franja']!='encuesta'],key=lambda q:-(q['interaccion_real_1000'] or 0))[:3] if q['interaccion_real']])
 al=[]; nt=[]  # v4: solo disparadores mayores, a cualquier hora (4 % en 1 h o 6 % en 4 h; 12 % en ETH, SOL o XRP)
 try:
     k=lambda s,i,n:[[float(v) for v in x[2:5]] for x in get(f'https://data-api.binance.vision/api/v3/klines?symbol={s}USDT&interval={i}&limit={n}')]
@@ -103,7 +117,7 @@ V=f'NO PUBLIQUES (publicado hace {ul} min)' if ul<25 else (f'NO PUBLIQUES (la fr
 pp=[q for q in pubs if q['franja']!='encuesta' and q['tipo']=='post']
 ult=dict(banda=pp[0]['banda'],etiqueta=pp[0]['etiqueta'],hora_col=pp[0]['hora_col']) if pp else {}
 va=[f"{q['hora_col'][5:16]} {q['franja']} {q['verificacion']} {q['enlace']}" for q in pubs if q['dias_atras']<=1 and str(q['verificacion'] or '').upper() in ('UNSURE','FAIL','FAILED','REJECT','REJECTED')]
-m=dict(leido_col=now.isoformat(timespec='minutes'),veredicto=V,precio=al,titulares=nt,seguidores=u.get('totalFollowerCount'),publicaciones_hoy=len(hoy),franjas_hoy=fh,alertas_hoy=ah,minutos_desde_la_ultima=ul,interaccion_hoy=tasa([q for q in hoy if q['franja']!='encuesta']),invitaciones_hoy=[q['franja'] for q in hoy if q['invitacion']],invitacion_toca=toca,invitaciones_recientes=rec,bandas_hoy=[q['banda'] for q in hoy if q['franja']!='encuesta' and q['tipo']=='post'],ultima=ult,alerta_verificacion=va,aprendizaje=ap,publicaciones=pubs)
+m=dict(leido_col=now.isoformat(timespec='minutes'),veredicto=V,precio=al,titulares=nt,seguidores=u.get('totalFollowerCount'),publicaciones_hoy=len(hoy),franjas_hoy=fh,alertas_hoy=ah,minutos_desde_la_ultima=ul,interaccion_hoy=tasa([q for q in hoy if q['franja']!='encuesta']),invitaciones_hoy=[q['franja'] for q in hoy if q['invitacion']],invitacion_toca=toca,invitaciones_recientes=rec,veredictos_recientes=vr,bandas_hoy=[q['banda'] for q in hoy if q['franja']!='encuesta' and q['tipo']=='post'],ultima=ult,alerta_verificacion=va,aprendizaje=ap,publicaciones=pubs)
 with open('memoria.json','w') as arch: json.dump(m,arch,ensure_ascii=False,indent=1)  # v7: cierre explicito: si el disco se llena, falla aqui y no hay veredicto
 dicho=False  # v7: pasa a True cuando la linea del VEREDICTO ya salio completa
 try:  # v7: memoria.json ya esta escrito y cerrado; si quien lee corta la salida despues del VEREDICTO (| head -3), lo que falte por imprimir se descarta
@@ -112,10 +126,11 @@ try:  # v7: memoria.json ya esta escrito y cerrado; si quien lee corta la salida
     dicho=True
     if V[0] in 'PR':
         print('v='+dt.datetime.now(dt.timezone.utc).strftime('%H%M'),'| seguidores',m['seguidores'],'| ultima hace',ul,'min')
-        print('posts con alguna interaccion en 7 dias:',ap['pct_con_interaccion_7d'],f'% (referencia {REF_PCT} %) | interaccion por 1.000 vistas: hoy',m['interaccion_hoy'],'| 7 dias',ap['interaccion_7d'],'| meta',ap['meta_interaccion'],'| invitaciones hoy',m['invitaciones_hoy'],'| invitacion: hoy toca en',toca,'| recientes (no repetir)',rec,'| ultima: banda',ult.get('banda'),'etiqueta',ult.get('etiqueta'),'| bandas hoy',m['bandas_hoy'])
+        print('posts con alguna interaccion en 7 dias:',ap['pct_con_interaccion_7d'],f'% (referencia {REF_PCT} %) | con interaccion real:',ap['pct_con_interaccion_real_7d'],'% | interaccion por 1.000 vistas: hoy',m['interaccion_hoy'],'| 7 dias',ap['interaccion_7d'],'(real',ap['interaccion_real_7d'],') | meta',ap['meta_interaccion'],'| invitaciones hoy',m['invitaciones_hoy'],'| invitacion: hoy toca en',toca,'| recientes (no repetir)',rec,'| ultima: banda',ult.get('banda'),'etiqueta',ult.get('etiqueta'),'| bandas hoy',m['bandas_hoy'])
+        print('veredictos recientes (no repetir):',vr or 'ninguno')
         if va: print('ALERTA DE VERIFICACION (Square marco como dudoso):',' || '.join(va))
         print('aprendizaje',json.dumps(ap,ensure_ascii=False))
-        for q in pubs: print(q['hora_col'][5:16],q['tipo'][:4],q['franja'][:7].ljust(7),str(q['vistas']).rjust(6),'| L',q['likes'],'C',q['comentarios'],'I',q['interaccion_1000'],'|',q['banda'],q['etiqueta'] or '-','|',q['primera_linea'][:80],'|',' '.join(q['hashtags']),'| enlazados',q['enlazados'],q['verificacion'] or '',('| encuesta '+str(q['encuesta']['votos'])+' votos') if q['encuesta'] else '')
+        for q in pubs: print(q['hora_col'][5:16],q['tipo'][:4],q['franja'][:7].ljust(7),str(q['vistas']).rjust(6),'| L',q['likes'],'C',q['comentarios'],'I',q['interaccion_1000'],'R',q['interaccion_real'],'|',q['banda'],q['etiqueta'] or '-','|',q['primera_linea'][:80],'|',' '.join(q['hashtags']),'| enlazados',q['enlazados'],q['verificacion'] or '',('| encuesta '+str(q['encuesta']['votos'])+' votos') if q['encuesta'] else '','| A MANO (sin moneda)' if q['manual'] else '')
     if sys.stdout is not None: sys.stdout.flush()
 except BrokenPipeError:
     def a_nulo(s):  # lo que falte por escribir va a /dev/null, para que el vaciado final de Python no falle ni cambie el codigo de salida

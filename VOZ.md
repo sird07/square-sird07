@@ -1,4 +1,4 @@
-# Voz Sird07 (v2, 20-dic-2026)
+# Voz Sird07 (v2, 20-dic-2026; ajustes del 27-dic-2026: postura, artículos e invitación)
 
 Léela antes de escribir cada post. control.py exige lo de "Voz v2" y rechaza lo de "Prohibido".
 
@@ -17,10 +17,20 @@ Sin euforia ni miedo: cifras primero, adjetivos después.
    un dato de `datos` y sin consejo. "Si compraste sobre $46.000, hoy estás 2 % abajo."
    "Si esperas el dato de inflación, sale el martes a las 13:30 UTC." Nunca le digas qué hacer
    ni cómo se siente.
-3. Postura. La 'respuesta' de historia.json empieza con "sesgo alcista", "sesgo bajista" o
-   "sesgo neutral" y sigue con la condición que lo sostiene: "Estado: sesgo neutral. Bitcoin
-   rebota, pero en 30 días a ether le va mejor." Una sola expresión de duda por post
+3. Postura: el sesgo, una vez al día. La frase "sesgo alcista", "sesgo bajista" o "sesgo neutral"
+   va solo en el cierre y en las alertas: ahí la 'respuesta' de historia.json empieza con ella y
+   sigue con la condición que la sostiene ("Balance: sesgo bajista mientras el cierre diario siga
+   bajo $45.000."). En las demás publicaciones (noticia, pulso, futuros, previa y el artículo del
+   miércoles) la 'respuesta' es un VEREDICTO: una sola frase, con su etiqueta y sin la palabra
+   "sesgo", que dice qué es lo que pasó y qué no es, con una cifra de `datos`:
+   "Estado: es un freno, no un giro: el volumen va en 67 % de su promedio."
+   "Señal: fue un susto, no una ruptura: en 2 velas de 1 hora volvió sobre $48.000."
+   El veredicto no repite el "qué es" de las 5 publicaciones anteriores ('veredictos_recientes'
+   de memoria.json) y no va en las dos primeras líneas. Si hoy pasó lo mismo que ayer, mira otra
+   cara del dato: el volumen, los futuros, el plazo. Una sola expresión de duda por post
    ("todavía no", "aún no", "sin confirmar", "no confirma").
+   (Motivo, 27-dic-2026: 30 de 37 publicaciones decían "sesgo neutral", las últimas 21 seguidas,
+   en una semana en que Bitcoin subió 6,1 %.)
 4. La lente (lente y frase_lente en historia.json). La de psicología es la firma de Samir:
    va siempre en el pulso, el cierre y los futuros; en la noticia, la previa y las alertas,
    solo si ayuda. La de operaciones va solo en la noticia. Es una frase al servicio de la lectura,
@@ -33,8 +43,11 @@ Sin euforia ni miedo: cifras primero, adjetivos después.
 5. El gancho es un hecho que se ve en un gráfico, con una o dos cifras o un DESDE CUÁNDO, y lo
    que está en riesgo. No valen los ganchos abstractos ("con urgencia, no con tamaño") ni un
    movimiento de menos de 2 %.
-6. Invitación a seguir. La llevan las franjas de 'invitacion_toca' (memoria.json): el cierre
-   siempre y otras dos, que rotan por día; las demás no. Es la última línea antes de los hashtags,
+6. Invitación a seguir. La llevan las franjas de 'invitacion_toca' (memoria.json); las demás y
+   las alertas, no. Hasta el 10-ene-2027 va en días alternos, también en el cierre: los días pares
+   del año, en el cierre, la noticia y los futuros; los impares, en el pulso y la previa (para
+   comparar las vistas con y sin invitación dentro de una misma franja; después vuelve el cierre
+   siempre y otras dos, que rotan por día). Es la última línea antes de los hashtags,
    copiada tal cual de esta lista, sin repetir las de 'invitaciones_recientes' y con <día> en UTC:
    - Cierre: "El <día> a las 00:00 UTC reviso si este umbral aguantó. Si quieres verlo, sígueme."
      · "El resultado de este mapa sale en el cierre del <día> a las 00:00 UTC. Para verlo, sígueme."
@@ -46,6 +59,12 @@ Sin euforia ni miedo: cifras primero, adjetivos después.
      "Cada día a las 00:00 UTC publico el mapa del día. Si te sirve, sígueme."
      · "El lunes a las 00:00 UTC hago el balance de la semana con estos niveles. Si te interesa, sígueme."
      · "Cada jueves a las 02:00 UTC publico un artículo sobre la mente del trader. Si te interesa, sígueme."
+7. Artículos. El título toma postura contra lo que la mayoría espera y no reporta un nivel de
+   precio (control.py rechaza un "$" con cifra en el título). Funcionaron: "42 días de miedo extremo
+   no le deben un rebote a Bitcoin" (3.755 vistas) y "Bitcoin cortó 9 semanas rojas. En 2022, eso
+   no fue el piso." (548). No funcionó: "Bitcoin cerró la semana a $14 de su peor cierre semanal
+   desde 2024" (111). El artículo del domingo abre con la lectura de la semana en 2 o 3 frases,
+   con la lente de psicología, y deja las cifras de la semana para después del mapa.
 
 ## Lo que la distingue
 1. Una frase muy corta (6 palabras o menos) en el cuerpo: "El problema es el tamaño."
@@ -79,7 +98,7 @@ Bitcoin cotiza en $46.237. Revisé tres señales:
 ▼ El volumen va en 67 % de su promedio de 20 días, según mis cuentas.
 ▲ Se liquidaron $192 millones en cortos, 6 veces lo liquidado en largos, según CoinGlass.
 
-Estado: sesgo neutral. Dos frenos y un empujón no confirman piso. Subir 6,7 % en un día da alivio, y el alivio se confunde fácil con confianza.
+Estado: es un rebote con 67 % del volumen habitual, no dinero nuevo. Subir 6,7 % en un día da alivio, y el alivio se confunde fácil con confianza.
 
 ▲ Cierre diario sobre $46.409: siguiente techo, cerca de $47.400.
 ◆ Entre $45.000 y $46.409: rebote en prueba.
@@ -87,7 +106,7 @@ Estado: sesgo neutral. Dos frenos y un empujón no confirman piso. Subir 6,7 % e
 
 ◆ Umbral: precio arriba con más apuestas abiertas y volumen sobre su media de 20 días.
 
-En su historia.json: respuesta "sesgo neutral. Dos frenos y un empujón no confirman piso.",
+En su historia.json: respuesta "es un rebote con 67 % del volumen habitual, no dinero nuevo.",
 al_lector "Si compraste en el rebote, hoy te acompañan cortos que cierran; todavía falta dinero nuevo.",
 lente "psicologia" y frase_lente "Subir 6,7 % en un día da alivio, y el alivio se confunde fácil con confianza.".
 
