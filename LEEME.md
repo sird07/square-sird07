@@ -142,7 +142,25 @@ Línea base del 27-dic-2026: 32 seguidores; mediana de 245 vistas (publicaciones
 interacción real en 5 de 37 publicaciones. Próxima revisión: 10-ene-2027, con el mismo método (comparar contra cuentas de control
 del feed de #Bitcoin con 5 o más publicaciones en cada semana).
 
-## Estado de la tarea (27-dic-2026, 20:58 COL)
+## Estado de la tarea (27-dic-2026, 21:52 COL)
+- Commit que usa la tarea de Square: `f21bfe9d40ba552fc193318bcee6af8afc30be04` (control v6 y VOZ con la redacción sin moldes; inicio v8 y los
+  demás scripts, igual que en `26e1ebc`). Rama `claude/square-ajustes-27-dic`: no la borres mientras la tarea use ese commit.
+  La tarea de X sigue en `c15fb32636ea340df0939148397d87bc53dbb29c`; no se tocó.
+- Prompt: 64.392 bytes (límite 65.536; quedan 1.144), sha256 `8112fc9269ac92494fb3966f1c6ec3b5d027bbad2b85a3772fee486a087cc953`.
+  Cambian 4 líneas frente al de las 20:58: el commit, el veredicto sin molde, la frase al lector sin repetir "Si compraste…" (con la regla
+  SIN MULETILLAS) y el encargo del verificador.
+- Modelo (Fable 5.2) y horario (`CRON_TZ=America/Bogota 45 * * * *`), sin cambio.
+- Comprobado antes de actualizar: `prueba_control.py` 58 de 58, `prueba_formatos.py` 14 de 14 y 12 de 12, `prueba_salidas.py` 90 de 90,
+  `x/prueba_x.py` 73 de 73 y 5 de 5, `prueba_alertas_x.py` 18 de 18; un ensayo en seco de un pulso con las reglas nuevas frente a las
+  publicaciones reales (el control rechazó repetir la banda del post anterior y pasó al corregirla), sin publicar; y la línea del INICIO
+  corrida tal cual en una carpeta limpia. Después, el prompt guardado resultó idéntico, byte por byte, al archivo probado.
+- Para revertir hay dos niveles, y en ninguno hay que tocar este repositorio:
+  1. Solo la redacción sin moldes: el prompt de las 20:58 (63.937 bytes, sha256 `3c773e9e…5bac1`, fija `26e1ebc`).
+  2. Todo lo del 27-dic: el prompt original (64.782 bytes, sha256 `092d4111…5cafd5`, fija `c15fb32`) y el horario anterior
+     (`CRON_TZ=America/Bogota 45 12,13,14,15,18,19,20,21,22,23 * * *`).
+  Samir tiene los dos archivos (`prompt_square_respaldo_27dic2026_2058.txt` y `prompt_square_respaldo_27dic2026.txt`).
+
+## Estado de la tarea (27-dic-2026, 20:58 COL; vigente hasta las 21:52)
 - Commit que usa la tarea de Square: `26e1ebc1fb3ebeb8300804bf81313c6f9e66bd68` (inicio v8, control v5, VOZ con los ajustes del 27-dic; datos, formatos,
   marcador, radar y vecinos sin cambio). Está en la rama `claude/square-ajustes-27-dic`, no en `main`: no la borres mientras la tarea use ese commit.
   La tarea de X sigue en `c15fb32636ea340df0939148397d87bc53dbb29c` (rama `claude/x-correcciones-26-dic`); no se tocó.
